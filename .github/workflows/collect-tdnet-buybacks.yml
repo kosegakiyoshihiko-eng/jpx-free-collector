@@ -1,10 +1,11 @@
-name: Build historical TDnet buyback disclosure database (chunked pilot)
+name: Build full historical TDnet disclosure metadata database
 
 on:
   push:
     paths:
       - "scripts/collect_tdnet_buybacks.py"
       - "tests/test_tdnet_metadata_collector.py"
+      - "tests/test_tdnet_full_history.py"
       - ".github/workflows/collect-tdnet-buybacks.yml"
   workflow_dispatch:
     inputs:
@@ -14,7 +15,7 @@ on:
         default: "2024-10-01"
         type: string
       end_date:
-        description: "End date (YYYY-MM-DD); start with a 3-month pilot"
+        description: "End date (YYYY-MM-DD)"
         required: true
         default: "2024-12-31"
         type: string
@@ -25,10 +26,10 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
-      START_DATE: ${{ inputs.start_date || '2024-10-01' }}
-      END_DATE: ${{ inputs.end_date || '2024-12-31' }}
+      START_DATE: ${{ inputs.start_date || '2022-04-01' }}
+      END_DATE: ${{ inputs.end_date || '2026-12-18' }}
       DAILY_LIMIT: "5000"
       REQUEST_DELAY_SECONDS: "1.05"
     steps:
@@ -39,9 +40,11 @@ jobs:
       - name: Validate date range and collector syntax
         run: |
           python -m py_compile scripts/collect_tdnet_buybacks.py
-          python -c "import datetime, os; s=datetime.date.fromisoformat(os.environ['START_DATE']); e=datetime.date.fromisoformat(os.environ['END_DATE']); assert e>=s; assert (e-s).days<=92, 'Run at most a 3-month chunk'"
+          python -c "import datetime, os; s=datetime.date.fromisoformat(os.environ['START_DATE']); e=datetime.date.fromisoformat(os.environ['END_DATE']); assert e>=s; assert (e-s).days<=1800, 'Date range exceeds supported full-history window'"
       - name: Test collector schema and fail-closed behavior
         run: python tests/test_tdnet_metadata_collector.py
+      - name: Test full-history retry and integrity safeguards
+        run: python tests/test_tdnet_full_history.py
       - name: Collect TDnet index metadata for selected date range
         run: python3 scripts/collect_tdnet_buybacks.py
       - uses: actions/upload-artifact@v4
