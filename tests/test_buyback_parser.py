@@ -19,4 +19,4 @@ assert mod.find_value("買付総額 15 億円",["買付総額"],"amount")["value
 split="自己株式の取得状況\n３．株式の取得価額の\n総額 12,345,000 円"
 got=mod.find_value(split,["株式の取得価額の総額"],"amount")
 assert got is not None and got["value"]==12345000,got
-print("PASS: semantic sections, six fields, unit conversion, wrapped label")
+print("PASS: six semantic fields, unit conversion, wrapped Japanese label")
