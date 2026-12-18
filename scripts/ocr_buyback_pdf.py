@@ -25,7 +25,7 @@ def ocr_pdf(pdf_path, dpi=300, languages="jpn+eng"):
 def norm(s):
     s=unicodedata.normalize("NFKC",s or "")
     s=re.sub(r"[\u200b-\u200f\ufeff]","",s)
-    s=re.sub(r"(?<=\d)\s+(?=[\d,])","",s)
+    s=re.sub(r"(?<=[,\d])\s+(?=[\d,])","",s)
     return re.sub(r"\s+"," ",s).strip()
 
 def _value(text, label_patterns, unit_pattern):
