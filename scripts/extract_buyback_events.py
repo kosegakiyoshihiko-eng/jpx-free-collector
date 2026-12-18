@@ -45,6 +45,10 @@ def extract_event(title,text):
     if not text.strip():
         out.update(event_type="unreadable_pdf",execution_status="ocr_required")
         return out
+    # Corrections amend prior disclosures; they are not a new buyback execution event.
+    if "訂正" in title:
+        out.update(event_type="correction_disclosure",execution_status="not_assessable_correction",review_required=True)
+        return out
     if "公開買付けへの応募" in title or ("応募結果" in title and "公開買付け" in title):
         out.update(event_type="shareholder_application_not_issuer_buyback",execution_status="not_issuer_buyback",review_required=False)
         return out
@@ -54,7 +58,7 @@ def extract_event(title,text):
             out.update(event_type="tostnet_announcement",execution_status="planned_only",
               planned_shares=_number_after(sec,["取得する株式の総数","取得しうる株式の総数","取得し得る株式の総数"],"shares"),
               planned_amount_yen=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額"],"amount"),
-              review_required=False)
+              review_required=not bool(out["planned_shares"] or out["planned_amount_yen"]))
             out["evidence"]=[x for x in [out["planned_shares"],out["planned_amount_yen"]] if x]
             return out
         sec=_section(text,["取得の内容","取得結果","買付けの結果"],["（ご参考）","(ご参考)","ご参考"])
