@@ -1,0 +1,38 @@
+name: JPX TOPIX PDF extraction probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Inventory monthly PDFs and download samples
+        run: python3 scripts/probe_pdf_inventory.py
+      - name: Extract sample PDF text for parser design
+        run: |
+          python3 - <<'PY'
+          import fitz, pathlib
+          out=pathlib.Path("topix_probe")
+          for pdf in out.glob("sample_*.pdf"):
+              doc=fitz.open(pdf)
+              text="\\n".join(page.get_text("text") for page in doc)
+              (out/(pdf.stem+"_text.txt")).write_text(text,encoding="utf-8")
+              print(pdf.name,"pages=",len(doc),"text_chars=",len(text))
+              print(text[:5000])
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jpx-topix-pdf-probe-${{ github.run_id }}
+          path: topix_probe/
+          retention-days: 30
