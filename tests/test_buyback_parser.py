@@ -16,7 +16,7 @@ expected={"period_shares":83700,"period_amount":132562500,"cumulative_shares":50
 for k,v in expected.items():
     assert x[k] is not None and x[k]["value"]==v,(k,v,x[k])
 assert mod.find_value("買付総額 15 億円",["買付総額"],"amount")["value"]==1500000000
-# Regression: labels split across PDF line breaks must not silently produce another section's number.
 split="自己株式の取得状況\n３．株式の取得価額の\n総額 12,345,000 円"
-assert mod.find_value(split,["株式の取得価額の総額"],"amount")["value"]==12345000
-print("PASS: semantic sections, all six fields, units, wrapped labels")
+got=mod.find_value(split,["株式の取得価額の総額"],"amount")
+assert got is not None and got["value"]==12345000,got
+print("PASS: semantic sections, six fields, unit conversion, wrapped label")
