@@ -59,6 +59,18 @@ def extract_event(title,text):
         sec=_section(text,["取得の内容","取得結果","買付けの結果"],["（ご参考）","(ご参考)","ご参考"])
         shares=_number_after(sec,["取得した株式の総数","買付株式数","買付株数"],"shares")
         amount=_number_after(sec,["取得価額の総額","株式取得価額の総額","株式の取得価額の総額"],"amount")
+        # Fallback for PDFs whose table values are emitted after the issuer/title footer.
+        if not shares or not amount:
+            title_pos=text.find("取得結果")
+            tail=norm(text[title_pos:]) if title_pos >= 0 else ""
+            if not shares:
+                m=re.search(r"([0-9][0-9,]*)\s*株",tail)
+                if m:
+                    shares={"value":float(m.group(1).replace(",","")),"raw":m.group(0),"label":"result-title-tail"}
+            if not amount:
+                m=re.search(r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)",tail)
+                if m:
+                    amount={"value":float(m.group(1).replace(",",""))*{"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[m.group(2)],"raw":m.group(0),"label":"result-title-tail"}
         out.update(event_type="tostnet_result",execution_status="actual_result_reported",
                    actual_shares=shares,actual_amount_yen=amount,
                    review_required=not bool(shares and amount))
