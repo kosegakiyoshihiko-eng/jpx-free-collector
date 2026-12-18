@@ -47,6 +47,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tdnet-buyback-metadata-\${{ github.run_id }}
+          name: tdnet-buyback-metadata-${{ github.run_id }}
           path: buyback_data/
           retention-days: 30
