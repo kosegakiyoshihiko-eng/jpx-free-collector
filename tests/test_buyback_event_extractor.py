@@ -1,0 +1,38 @@
+from extract_buyback_events import extract_event
+
+# Planned ToSTNeT: must never populate actual fields.
+r=extract_event("自己株式の取得及び自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ",
+"""３．取得の内容
+（２）取得する株式の総数 6,426,700 株（上限）
+（３）株式の取得価額の総額 2,500,000,000 円（上限）
+（ご参考）2026年12月17日付取締役会決議内容""")
+assert r["execution_status"]=="planned_only" and r["actual_shares"] is None and r["planned_shares"]["value"]==6426700,r
+
+# Actual ToSTNeT result: only the result section contributes to actual fields.
+r=extract_event("自己株式立会外買付取引（ToSTNeT-3）による自己株式の取得結果に関するお知らせ",
+"""２．取得の内容
+(2) 取得した株式の総数 1,050,000 株
+(3) 取得価額の総額 2,880,150,000 円
+（ご参考）
+取得し得る株式の総数 1,450,000 株（上限）
+取得価額の総額 4,350,000,000 円（上限）""")
+assert r["execution_status"]=="actual_result_reported" and r["actual_shares"]["value"]==1050000 and r["actual_amount_yen"]["value"]==2880150000,r
+
+# Tender offer result: take accepted purchase quantity, not tendered/offer limit; amount from completion section.
+r=extract_event("自己株式の公開買付けの結果及び取得終了に関するお知らせ",
+"""２．買付け等の結果
+応募数 646,928 株
+買付数 646,928 株
+Ⅱ．自己株式の取得終了について
+（２）取得した株式の総数 646,928 株
+（３）株式の取得価額の総額 1,111,422,304 円""")
+assert r["event_type"]=="issuer_tender_offer_result" and r["actual_shares"]["value"]==646928 and r["actual_amount_yen"]["value"]==1111422304,r
+
+# Shareholder's application into another company's tender offer is not issuer buyback.
+r=extract_event("artience株式会社による自己株式の公開買付けへの応募結果に関するお知らせ","応募株式数 500,000 株")
+assert r["execution_status"]=="not_issuer_buyback" and r["actual_amount_yen"] is None,r
+
+# unreadable PDF must be flagged for OCR.
+r=extract_event("自己株式の取得状況及び取得終了に関するお知らせ","")
+assert r["execution_status"]=="ocr_required",r
+print("PASS: 5 event-specific fixtures")
