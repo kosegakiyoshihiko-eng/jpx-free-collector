@@ -11,13 +11,13 @@ def amount_yen(value,unit):
     return float(value.replace(",",""))*{"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[unit]
 
 def find_value(section,labels,kind):
+    # Collapse every whitespace sequence, including line breaks, before matching.
     t=re.sub(r"\s+"," ",normalize(section))
     number=r"([0-9][0-9,]*)\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
     for label in labels:
-        # Allow PDF line breaks within labels, e.g. "取得価額の\n総額".
-        labelpat=r"\s*".join(re.escape(x) for x in normalize(label).split())
-        pat=re.compile(labelpat+r".{0,100}?"+number)
-        m=pat.search(t)
+        # Allow whitespace between every character so PDF line wrapping within a label is supported.
+        labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
+        m=re.search(labelpat+r".{0,100}?"+number,t)
         if m:
             val=float(m.group(1).replace(",","")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
             return {"value":val,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
@@ -25,7 +25,6 @@ def find_value(section,labels,kind):
 
 def split_sections(text):
     t=normalize(text)
-    # Split only on semantic section headings, not every numbered sub-item.
     patterns=[
       r"(?m)^\s*[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩIVX]+[\.．、]\s*",
       r"(?m)^\s*[（(]?ご参考[）)]?.{0,100}(?:決議内容|参考)",
@@ -35,15 +34,13 @@ def split_sections(text):
       r"(?m)^\s*[0-9０-９]+[\.．、].{0,60}(?:取締役会|決議内容)"
     ]
     starts=set()
-    for pat in patterns:
-        starts.update(m.start() for m in re.finditer(pat,t))
+    for pat in patterns: starts.update(m.start() for m in re.finditer(pat,t))
     if not starts:return [("whole_document",t)]
     marks=sorted(starts); out=[]
     if marks[0]>0:out.append(("preamble",t[:marks[0]]))
     for i,s in enumerate(marks):
         e=marks[i+1] if i+1<len(marks) else len(t)
-        chunk=t[s:e]; head=" ".join(chunk.splitlines()[:4])[:220]
-        out.append((head,chunk))
+        chunk=t[s:e];out.append((" ".join(chunk.splitlines()[:4])[:220],chunk))
     return out
 
 def parse(text):
@@ -55,14 +52,14 @@ def parse(text):
         is_res=bool(re.search(r"決議内容|取締役会における決議|取得し得る|取得可能",h))
         is_period=bool(re.search(r"取得状況|買付期間|取得結果|当月|取得終了",h)) and not is_cum and not is_res
         if is_cum:
-            out["cumulative_shares"] = out["cumulative_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-            out["cumulative_amount"] = out["cumulative_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
+            out["cumulative_shares"]=out["cumulative_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
+            out["cumulative_amount"]=out["cumulative_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
         elif is_res:
-            out["resolution_limit_shares"] = out["resolution_limit_shares"] or find_value(body,["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares")
-            out["resolution_limit_amount"] = out["resolution_limit_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
+            out["resolution_limit_shares"]=out["resolution_limit_shares"] or find_value(body,["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares")
+            out["resolution_limit_amount"]=out["resolution_limit_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
         elif is_period:
-            out["period_shares"] = out["period_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-            out["period_amount"] = out["period_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
+            out["period_shares"]=out["period_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
+            out["period_amount"]=out["period_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
     return out
 
 def main():
