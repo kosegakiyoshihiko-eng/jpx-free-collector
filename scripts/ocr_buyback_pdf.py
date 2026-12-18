@@ -47,6 +47,11 @@ def _parse_cyberagent_ocr_single(text):
     if ref_start<0:
         ref_start=t.find("本自己株式の取得に関する")
     cum_start=t.find("累計",ref_start if ref_start>=0 else 0)
+    if cum_start<0:
+        asof=t.find("現在の約定ベース",ref_start if ref_start>=0 else 0)
+        if asof>=0:
+            heading=t.rfind("取締役会決議に基づき取得した自己株式の",0,asof)
+            cum_start=heading if heading>=0 else asof
     actual_block=t[actual_start:ref_start] if actual_start>=0 and ref_start>actual_start else t
     ref_block=t[ref_start:cum_start] if ref_start>=0 and cum_start>ref_start else t
     cum_block=t[cum_start:] if cum_start>=0 else t
