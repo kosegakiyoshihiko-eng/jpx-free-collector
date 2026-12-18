@@ -1,0 +1,26 @@
+name: TDnet buyback historical coverage probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: mkdir -p buyback_probe
+      - name: Probe company and historical TDnet ranges at low rate
+        run: python3 scripts/probe_yanoshin_historical.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: yanoshin-tdnet-historical-probe-${{ github.run_id }}
+          path: buyback_probe/
+          retention-days: 30
