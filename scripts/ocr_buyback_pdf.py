@@ -39,7 +39,7 @@ def _value(text, label_patterns, unit_pattern):
             return {"value":n*factor[unit],"raw":m.group(0),"unit":unit}
     return None
 
-def parse_cyberagent_ocr(text):
+def _parse_cyberagent_ocr_single(text):
     # Explicitly split the three semantic areas; never use a resolution/cumulative value as monthly actual.
     t=norm(text)
     actual_start=t.find("取得した株式の総数")
@@ -59,3 +59,15 @@ def parse_cyberagent_ocr(text):
     return {"period_shares":shares,"period_amount_yen":amount,
             "resolution_limit_shares":cap_shares,"resolution_limit_amount_yen":cap_amount,
             "cumulative_shares":cumulative_shares,"cumulative_amount_yen":cumulative_amount}
+
+
+def parse_cyberagent_ocr(text):
+    # OCR PSM 6 and PSM 11 are stored separately. Parse each independently
+    # so a missing table value in one layout cannot borrow a nearby value
+    # from another layout's unrelated section.
+    if "[OCR_PSM11]" not in text:
+        return _parse_cyberagent_ocr_single(text)
+    psm6, psm11 = text.split("[OCR_PSM11]", 1)
+    first = _parse_cyberagent_ocr_single(psm6)
+    second = _parse_cyberagent_ocr_single(psm11)
+    return {key: (first.get(key) or second.get(key)) for key in first}
