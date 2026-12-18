@@ -5,7 +5,7 @@ def norm(s):
 
 def classify(title, text):
     t=norm(title+' '+text)
-    if not text or len(text.strip()) < 30:
+    if not text or not text.strip():
         return {'event_type':'image_or_unreadable_pdf','actual_execution_evidence':'not_assessable','reason':'テキスト抽出不能。OCRまたは別抽出方式が必要'}
     if '訂正' in title or '訂正' in t[:250]:
         return {'event_type':'correction_disclosure','actual_execution_evidence':'not_assessable','reason':'訂正開示。訂正対象の原資料と対で扱う'}
