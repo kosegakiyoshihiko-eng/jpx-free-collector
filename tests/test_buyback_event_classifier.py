@@ -1,0 +1,14 @@
+from scripts.classify_buyback_disclosures import classify
+cases=[
+ ('自己株式の取得及び自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ','取得する株式の総数 2,800,000株（上限）','tostnet_announcement','planned_only'),
+ ('自己株式立会外買付取引（ToSTNeT-3）による自己株式の取得結果に関するお知らせ','取得した株式の総数 1,050,000株 取得価額の総額 2,880,150,000円','tostnet_result','actual_result_reported'),
+ ('自己株式の公開買付けの結果及び取得終了に関するお知らせ','買付予定数 応募数 買付数 取得価額の総額','issuer_tender_offer_result','actual_result_reported'),
+ ('artience株式会社による自己株式の公開買付けへの応募結果に関するお知らせ','本公開買付けへの応募株式数 売却株式数','shareholder_tender_offer_application','not_issuer_buyback'),
+ ('自己株式の取得状況及び取得終了に関するお知らせ','取得した株式の総数 45,800株','market_buyback_status_or_result','actual_result_reported'),
+ ('訂正 自己株式の取得結果','訂正内容','correction_disclosure','not_assessable'),
+ ('自己株式の取得状況','', 'image_or_unreadable_pdf','not_assessable')]
+for title,text,expected_type,expected_evidence in cases:
+ r=classify(title,text)
+ assert r['event_type']==expected_type,(title,r)
+ assert r['actual_execution_evidence']==expected_evidence,(title,r)
+print('PASS',len(cases),'event classification fixtures')
