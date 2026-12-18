@@ -14,7 +14,7 @@ cases={
  "1301848":{"event":"ordinary_market_buyback","actual_shares":85900,"actual_amount":46077800},
  "1301012":{"event":"ordinary_market_buyback","actual_shares":230500,"actual_amount":19421200},
  "1300645":{"event":"ordinary_market_buyback","actual_shares":9200,"actual_amount":39866500},
- "1302096":{"event":"change_disclosure","no_actual":True},
+ "1302096":{"event":"correction_disclosure","no_actual":True},
  "1300991":{"event":"correction_disclosure","no_actual":True}
 }
 for doc_id,expected in cases.items():
