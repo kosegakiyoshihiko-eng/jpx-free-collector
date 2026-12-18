@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      START_DATE: \${{ inputs.start_date }}
-      END_DATE: \${{ inputs.end_date }}
+      START_DATE: ${{ inputs.start_date || '2022-04-01' }}
+      END_DATE: ${{ inputs.end_date || '2022-06-30' }}
       DAILY_LIMIT: "5000"
       REQUEST_DELAY_SECONDS: "1.05"
     steps:
