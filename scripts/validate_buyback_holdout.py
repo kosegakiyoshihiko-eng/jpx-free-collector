@@ -54,6 +54,20 @@ with (OUT/'holdout_results.csv').open('w',newline='',encoding='utf-8-sig') as f:
   for k in fields[7:]:
    v=r['parsed'].get(k);row[k]=v['value'] if v else ''
   w.writerow(row)
-summary={'status':'PASS' if len(rows)>=10 else 'INSUFFICIENT_SAMPLE','unique_companies':len({r['company_code'] for r in rows}),'pdfs_downloaded':len(rows),'failed_documents':len(failures),'dates_searched':DATES,'caveat':'Holdout set excludes the seven golden-test issuers; parser output remains unverified until source-PDF review.'}
+field_keys=["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]
+nonempty_text=sum(1 for r in rows if r["text_chars"]>0)
+field_counts={k:sum(1 for r in rows if r["parsed"].get(k) is not None) for k in field_keys}
+title_groups={
+ "tostnet_announcement":sum(1 for r in rows if "ToSTNeT-3" in r["title"] and "結果" not in r["title"]),
+ "tostnet_result":sum(1 for r in rows if "ToSTNeT-3" in r["title"] and "結果" in r["title"]),
+ "tender_offer":sum(1 for r in rows if "公開買付け" in r["title"]),
+ "ordinary_buyback":sum(1 for r in rows if "ToSTNeT-3" not in r["title"] and "公開買付け" not in r["title"])
+}
+summary={"status":"FETCH_PASS_PARSER_UNVALIDATED" if len(rows)>=10 else "INSUFFICIENT_SAMPLE",
+ "unique_companies":len({r["company_code"] for r in rows}),"pdfs_downloaded":len(rows),
+ "nonempty_text_pdfs":nonempty_text,"zero_text_pdfs":len(rows)-nonempty_text,
+ "failed_documents":len(failures),"parsed_field_nonempty_counts":field_counts,
+ "document_type_counts":title_groups,"dates_searched":DATES,
+ "caveat":"PASS means only PDF acquisition/sample collection. Parser output is NOT accuracy-validated; each field requires source-PDF ground-truth review. Zero-text PDFs need OCR or alternate extraction."}
 (OUT/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(summary,ensure_ascii=False,indent=2))
 if len(rows)<10:raise SystemExit(2)
