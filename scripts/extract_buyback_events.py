@@ -54,7 +54,7 @@ def extract_event(title,text):
     if "公開買付けへの応募" in title or ("応募結果" in title and "公開買付け" in title):
         out.update(event_type="shareholder_application_not_issuer_buyback",execution_status="not_issuer_buyback",review_required=False)
         return out
-    if re.search(r"tostnet\\s*-\\s*3", title, re.I):
+    if re.search(r"tostnet\s*-\s*3", title, re.I):
         if "結果" not in title:
             sec=_section(text,["取得の内容","取得に係る事項の内容"],["（ご参考）","(ご参考)","ご参考"])
             out.update(event_type="tostnet_announcement",execution_status="planned_only",
