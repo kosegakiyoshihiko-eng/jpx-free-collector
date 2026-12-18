@@ -1,6 +1,7 @@
 import json, pathlib, urllib.request, urllib.parse, time, hashlib, csv
-import pymupdf
-from scripts.parse_buyback_fields import parse
+import pymupdf, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from parse_buyback_fields import parse
 
 OUT=pathlib.Path('buyback_holdout'); OUT.mkdir(exist_ok=True)
 BASE='https://webapi.yanoshin.jp/webapi/tdnet/list'
