@@ -79,7 +79,14 @@ def extract_event(title,text):
         out["evidence"]=[x for x in [out["planned_shares"]] if x]
         return out
     if any(k in title for k in ["取得状況","取得結果","取得終了"]):
-        out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported")
+        # Main result section ends before reference/board-resolution material.
+        sec=_section(text,["取得の内容","取得状況","取得結果","取得終了について"],["（参考）","(参考)","（ご参考）","(ご参考)","ご参考","以上"])
+        shares=_number_after(sec,["取得した株式の総数","買付株式数","取得株式数"],"shares")
+        amount=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価額の総額","取得価額"],"amount")
+        out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported",
+                   actual_shares=shares,actual_amount_yen=amount,
+                   review_required=not bool(shares and amount))
+        out["evidence"]=[x for x in [shares,amount] if x]
         return out
     out.update(event_type="other_or_review_required")
     return out
