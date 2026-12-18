@@ -10,7 +10,7 @@ goldens={
  "1302009":{"actual_shares":235100,"actual_amount":38482700,"period_shares":235100,"period_amount":38482700,"cumulative_shares":1200000,"cumulative_amount":210063500,"resolution_limit_shares":1200000,"resolution_limit_amount":280000000},
  "1301974":{"actual_shares":116700,"actual_amount":195649100,"period_shares":116700,"period_amount":195649100,"cumulative_amount":999853100},
  "1301935":{"period_shares":68400,"period_amount":65778600,"cumulative_shares":100000,"cumulative_amount":94009400,"resolution_limit_shares":100000,"resolution_limit_amount":130000000},
- "1300942":{"period_shares":2168400,"period_amount":1689919700,"cumulative_shares":5118400,"cumulative_amount":3999980000,"resolution_limit_shares":5800000,"resolution_limit_amount":4000000000},
+ "1300942":{"period_shares":2168400,"period_amount":1689919700,"cumulative_shares":5118400,"cumulative_amount":3999980200,"resolution_limit_shares":5800000,"resolution_limit_amount":4000000000},
  "1300846":{"period_shares":18100,"period_amount":67768500,"cumulative_shares":542000,"cumulative_amount":1799919000,"resolution_limit_shares":900000,"resolution_limit_amount":1800000000},
  "1300863":{"period_shares":45800,"period_amount":48698600,"cumulative_shares":936600,"cumulative_amount":999990700,"resolution_limit_shares":1100000,"resolution_limit_amount":1000000000},
  "1300759":{"period_shares":740900,"period_amount":3640996597,"cumulative_shares":6225300,"cumulative_amount":25998822788,"resolution_limit_shares":12000000,"resolution_limit_amount":26000000000},
