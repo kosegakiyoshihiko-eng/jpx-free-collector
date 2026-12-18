@@ -1,0 +1,21 @@
+from ocr_buyback_pdf import parse_cyberagent_ocr
+
+ocr="""自己株式の取得状況及び取得終了に関するお知らせ
+1. 取得した株式の種類 当社普通株式
+2. 取得した株式の総数 4,357,800株
+3. 株式の取得価額の総額 5,632,970,450円
+（参考）
+1. 本自己株式の取得に関する、2026年11月11日付の取締役会における決議内容
+(2) 取得し得る株式の総数（上限） 10,000,000株
+(3) 株式の取得価額の総額（上限） 120億円
+2. 上記、取締役会決議に基づき取得した自己株式の累計（2026年12月16日現在）
+(1) 取得した株式の総数 9,109,600株
+(2) 株式の取得価額の総額 11,999,975,100円
+"""
+r=parse_cyberagent_ocr(ocr)
+expected={"period_shares":4357800,"period_amount_yen":5632970450,
+"resolution_limit_shares":10000000,"resolution_limit_amount_yen":12000000000,
+"cumulative_shares":9109600,"cumulative_amount_yen":11999975100}
+for k,v in expected.items():
+    assert r[k] and r[k]["value"]==v,(k,v,r[k])
+print("PASS: CyberAgent OCR golden values, six fields")
