@@ -1,0 +1,26 @@
+name: JPX monthly PDF archive discovery
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: mkdir -p topix_probe
+      - name: Inspect JPX monthly archive page
+        run: python3 scripts/probe_monthly_archive.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jpx-monthly-archive-probe-${{ github.run_id }}
+          path: topix_probe/
+          retention-days: 30
