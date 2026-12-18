@@ -11,12 +11,12 @@ on:
       start_date:
         description: "Start date (YYYY-MM-DD)"
         required: true
-        default: "2022-10-01"
+        default: "2023-01-01"
         type: string
       end_date:
         description: "End date (YYYY-MM-DD); start with a 3-month pilot"
         required: true
-        default: "2022-12-31"
+        default: "2023-03-31"
         type: string
 
 permissions:
@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      START_DATE: ${{ inputs.start_date || '2022-10-01' }}
-      END_DATE: ${{ inputs.end_date || '2022-12-31' }}
+      START_DATE: ${{ inputs.start_date || '2023-01-01' }}
+      END_DATE: ${{ inputs.end_date || '2023-03-31' }}
       DAILY_LIMIT: "5000"
       REQUEST_DELAY_SECONDS: "1.05"
     steps:
