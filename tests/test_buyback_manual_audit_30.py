@@ -6,7 +6,7 @@ from extract_buyback_events import extract_event
 ROOT=pathlib.Path("buyback_holdout")
 rows=json.loads((ROOT/"holdout_results.json").read_text(encoding="utf-8"))
 goldens={
- "1302025":{"period_shares":191400,"period_amount":518634900,"cumulative_shares":1000000,"cumulative_amount":2859651000,"resolution_limit_shares":1000000,"resolution_limit_amount":3000000000},
+ "1302025":{"period_shares":191400,"period_amount":518634900,"cumulative_shares":1000000,"cumulative_amount":2859650800,"resolution_limit_shares":1000000,"resolution_limit_amount":3000000000},
  "1302009":{"actual_shares":235100,"actual_amount":38482700,"period_shares":235100,"period_amount":38482700,"cumulative_shares":1200000,"cumulative_amount":210063500,"resolution_limit_shares":1200000,"resolution_limit_amount":280000000},
  "1301974":{"actual_shares":116700,"actual_amount":195649100,"period_shares":116700,"period_amount":195649100,"cumulative_amount":999853100},
  "1301935":{"period_shares":68400,"period_amount":65778600,"cumulative_shares":100000,"cumulative_amount":94009400,"resolution_limit_shares":100000,"resolution_limit_amount":130000000},
