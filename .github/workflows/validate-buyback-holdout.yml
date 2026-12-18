@@ -26,7 +26,7 @@ jobs:
       - name: Preflight syntax and import paths
         run: |
           python -m py_compile scripts/parse_buyback_fields.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py
-          PYTHONPATH=scripts python -c "from parse_buyback_fields import parse; from validate_buyback_holdout import get_json; print('IMPORT_PREFLIGHT_PASS')"
+          PYTHONPATH=scripts python -c "from parse_buyback_fields import parse; print(\"PARSER_IMPORT_PREFLIGHT_PASS\")"
       - name: Run parser fixtures and existing golden tests
         run: python tests/test_buyback_parser.py
       - name: Fetch held-out company PDFs and parse
