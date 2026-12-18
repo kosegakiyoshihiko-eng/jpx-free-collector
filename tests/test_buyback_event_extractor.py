@@ -85,3 +85,10 @@ for title,body,shares,amount in fixtures:
     assert result["actual_amount_yen"] and result["actual_amount_yen"]["value"]==amount,(title,result)
     assert not result["review_required"],(title,result)
 print("PASS: 3 ordinary-market actual-result fixtures")
+
+# Real TDnet PDF text may contain zero-width formatting marks between every Japanese character.
+r=extract_event("自己株式立会外買付取引（ToSTNeT-3）による自己株式の取得結果及び取得終了に関するお知らせ",
+"２．自己株式の取得結果\n取\u200b得\u200bの\u200b内\u200b容\n取\u200b得\u200bし\u200bた\u200b株\u200b式\u200bの\u200b総\u200b数\n100,000 株\n株\u200b式\u200bの\u200b取\u200b得\u200b価\u200b額\u200bの\u200b総\u200b額\n380,500,000 円")
+assert r["actual_shares"] and r["actual_shares"]["value"]==100000,r
+assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==380500000,r
+print("PASS: zero-width Unicode PDF text normalization")
