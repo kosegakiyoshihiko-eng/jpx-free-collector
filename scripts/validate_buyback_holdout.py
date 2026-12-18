@@ -3,6 +3,7 @@ import pymupdf, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from parse_buyback_fields import parse
 from classify_buyback_disclosures import classify
+from extract_buyback_events import extract_event
 
 OUT=pathlib.Path('buyback_holdout'); OUT.mkdir(exist_ok=True)
 BASE='https://webapi.yanoshin.jp/webapi/tdnet/list'
@@ -40,7 +41,8 @@ for day in DATES:
    dest=OUT/(docid+'.pdf');raw=fetch_pdf(url,dest);doc=pymupdf.open(dest);txt='\n'.join(pg.get_text('text') for pg in doc)
    (OUT/(docid+'.txt')).write_text(txt,encoding='utf-8');parsed=parse(txt)
    event=classify(title,txt)
-   rows.append({'id':docid,'date':day,'company_code':code,'company_name':x.get('company_name') or x.get('company'),'title':title,'pages':len(doc),'pdf_sha256':hashlib.sha256(raw).hexdigest(),'text_chars':len(txt),'event_type':event['event_type'],'actual_execution_evidence':event['actual_execution_evidence'],'classification_reason':event['reason'],'parsed':parsed})
+   event_extract=extract_event(title,txt)
+   rows.append({'id':docid,'date':day,'company_code':code,'company_name':x.get('company_name') or x.get('company'),'title':title,'pages':len(doc),'pdf_sha256':hashlib.sha256(raw).hexdigest(),'text_chars':len(txt),'event_type':event['event_type'],'actual_execution_evidence':event['actual_execution_evidence'],'classification_reason':event['reason'],'event_extraction':event_extract,'parsed':parsed})
   except Exception as e:failures.append({'date':day,'id':docid,'code':code,'title':title,'error':str(e)[:300]})
   if len(rows)>=20:break
   time.sleep(.4)
@@ -48,12 +50,19 @@ for day in DATES:
  time.sleep(.8)
 (OUT/'holdout_results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
 (OUT/'holdout_failures.json').write_text(json.dumps(failures,ensure_ascii=False,indent=2),encoding='utf-8')
-fields=['id','date','company_code','company_name','title','pages','text_chars','event_type','actual_execution_evidence','period_shares','period_amount','cumulative_shares','cumulative_amount','resolution_limit_shares','resolution_limit_amount']
+fields=['id','date','company_code','company_name','title','pages','text_chars','event_type','actual_execution_evidence','event_execution_status','event_actual_shares','event_actual_amount_yen','event_planned_shares','event_planned_amount_yen','event_review_required','period_shares','period_amount','cumulative_shares','cumulative_amount','resolution_limit_shares','resolution_limit_amount']
 with (OUT/'holdout_results.csv').open('w',newline='',encoding='utf-8-sig') as f:
  w=csv.DictWriter(f,fieldnames=fields);w.writeheader()
  for r in rows:
   row={k:r.get(k,'') for k in fields}
-  for k in fields[9:]:
+  ex=r["event_extraction"]
+  row["event_execution_status"]=ex["execution_status"]
+  row["event_actual_shares"]=ex["actual_shares"]["value"] if ex["actual_shares"] else ""
+  row["event_actual_amount_yen"]=ex["actual_amount_yen"]["value"] if ex["actual_amount_yen"] else ""
+  row["event_planned_shares"]=ex["planned_shares"]["value"] if ex["planned_shares"] else ""
+  row["event_planned_amount_yen"]=ex["planned_amount_yen"]["value"] if ex["planned_amount_yen"] else ""
+  row["event_review_required"]=ex["review_required"]
+  for k in fields[15:]:
    v=r['parsed'].get(k);row[k]=v['value'] if v else ''
   w.writerow(row)
 field_keys=["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]
