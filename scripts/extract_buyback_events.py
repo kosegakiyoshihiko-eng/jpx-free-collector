@@ -94,7 +94,7 @@ def extract_event(title,text):
             # The TDnet tender-result table is column-ordered: planned, excess, applied, bought.
             # Use the final numeric cell only when the explicit 買付数 header is present.
             if "買付数" in table:
-                cells=re.findall(r"([0-9][0-9,]*)\\s*株",norm(table))
+                cells=re.findall(r"([0-9][0-9,]*)\s*株",norm(table))
                 if cells:
                     shares={"value":float(cells[-1].replace(",","")),"raw":cells[-1]+"株","label":"買付数 table final cell"}
         amount=_number_after(result_sec,["株式の取得価額の総額","取得価額の総額","取得総額"],"amount")
