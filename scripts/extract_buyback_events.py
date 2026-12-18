@@ -8,12 +8,12 @@ def norm(s):
 
 def _number_after(text, labels, kind):
     t=norm(text)
-    num=r"([0-9][0-9,]*)\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
+    num=r"([0-9][0-9,]*)\\s*(万株|千株|株)" if kind=="shares" else r"([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(億円|百万円|千円|万円|円)"
     for label in labels:
         labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
         m=re.search(labelpat+r"[^0-9]{0,80}"+num,t)
         if m:
-            value=float(m.group(1).replace(",",""))
+            value=float(m.group(1).replace(",",""))*({"株":1,"千株":1000,"万株":10000}[m.group(2)])
             if kind=="amount":
                 value*= {"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[m.group(2)]
             return {"value":value,"raw":m.group(0),"label":label}
@@ -46,18 +46,18 @@ def extract_event(title,text):
         out.update(event_type="unreadable_pdf",execution_status="ocr_required")
         return out
     # Corrections amend prior disclosures; they are not a new buyback execution event.
-    if "訂正" in title:
-        out.update(event_type="correction_disclosure",execution_status="not_assessable_correction",review_required=True)
+    if "訂正" in title or (re.search(r"^[（(]?変更[）)]?|変更に関するお知らせ", title) and "自己株式" in title):
+        out.update(event_type="change_disclosure" if "変更" in title else "correction_disclosure",execution_status="not_assessable_correction",review_required=True)
         return out
     if "公開買付けへの応募" in title or ("応募結果" in title and "公開買付け" in title):
         out.update(event_type="shareholder_application_not_issuer_buyback",execution_status="not_issuer_buyback",review_required=False)
         return out
-    if "ToSTNeT-3" in title or "ＴｏＳＴＮｅＴ－３" in title:
+    if re.search(r"tostnet\\s*-\\s*3", title, re.I):
         if "結果" not in title:
             sec=_section(text,["取得の内容","取得に係る事項の内容"],["（ご参考）","(ご参考)","ご参考"])
             out.update(event_type="tostnet_announcement",execution_status="planned_only",
               planned_shares=_number_after(sec,["取得する株式の総数","取得しうる株式の総数","取得し得る株式の総数"],"shares"),
-              planned_amount_yen=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額"],"amount"),
+              planned_amount_yen=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価格の総額"],"amount"),
               review_required=not bool(out["planned_shares"] or out["planned_amount_yen"]))
             out["evidence"]=[x for x in [out["planned_shares"],out["planned_amount_yen"]] if x]
             return out
@@ -102,8 +102,8 @@ def extract_event(title,text):
     if any(k in title for k in ["取得状況","取得結果","取得終了"]):
         # Main result section ends before reference/board-resolution material.
         sec=_section(text,["取得の内容","取得状況","取得結果","取得終了について"],["（参考）","(参考)","（ご参考）","(ご参考)","ご参考","以上"])
-        shares=_number_after(sec,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-        amount=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価額の総額","取得価額"],"amount")
+        shares=_number_after(sec,["取得した株式の総数","取得した総数","買付株式数","取得株式数"],"shares")
+        amount=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価格の総額","取得総額","取得価額","取得価格"],"amount")
         out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported",
                    actual_shares=shares,actual_amount_yen=amount,
                    review_required=not bool(shares and amount))
