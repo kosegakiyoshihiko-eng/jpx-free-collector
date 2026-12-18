@@ -120,3 +120,19 @@ r=extract_event("自己株式の取得及び自己株式立会外買付取引(To
 assert r["actual_shares"] and r["actual_shares"]["value"]==60000,r
 assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==162360000,r
 print("PASS: Yashima real-PDF reading-order regression")
+
+
+# Correction disclosures must never be treated as fresh actual executions.
+r=extract_event("（訂正）「自己株式立会外買付取引（ToSTNeT-3）による自己株式の取得結果及び取得終了に関するお知らせ」の一部訂正について",
+"訂正箇所：取得した株式の総数の記載を訂正")
+assert r["event_type"]=="correction_disclosure"
+assert r["execution_status"]=="not_assessable_correction"
+assert r["actual_shares"] is None and r["actual_amount_yen"] is None,r
+assert r["review_required"] is True,r
+print("PASS: correction disclosure cannot create a new buyback execution")
+
+# A planned ToSTNeT announcement without readable quantity/value is review-required.
+r=extract_event("自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ",
+"取得の内容\n取得する株式の総数\n（上限）")
+assert r["execution_status"]=="planned_only" and r["review_required"] is True,r
+print("PASS: incomplete planned disclosure is flagged for review")
