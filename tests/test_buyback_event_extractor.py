@@ -37,3 +37,14 @@ assert r["execution_status"]=="not_issuer_buyback" and r["actual_amount_yen"] is
 r=extract_event("自己株式の取得状況及び取得終了に関するお知らせ","")
 assert r["execution_status"]=="ocr_required",r
 print("PASS: 5 event-specific fixtures")
+
+# Ordinary market-buyback result must be separated from reference limits.
+r=extract_event("自己株式の取得結果及び取得終了に関するお知らせ",
+"""取得の内容
+（２）取得した株式の総数 106,100 株
+（３）株式の取得価額の総額 120,837,900 円
+（参考）自己株式の取得に関する決議内容
+（２）取得し得る株式の総数 210,000 株
+（３）株式の取得価額の総額 200,000,000 円（上限）""")
+assert r["actual_shares"]["value"]==106100 and r["actual_amount_yen"]["value"]==120837900,r
+print("PASS: ordinary market-buyback actual fields")
