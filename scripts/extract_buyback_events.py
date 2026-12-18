@@ -89,6 +89,14 @@ def extract_event(title,text):
         # with the "買付数" header. The completion section states the issuer's actual total.
         result_sec=_section(text,["自己株式の取得終了について","Ⅱ．自己株式の取得終了","Ⅱ.自己株式の取得終了"],["公開買付報告書の写し","（ご参考）","(ご参考)"])
         shares=_number_after(result_sec,["取得した株式の総数"],"shares")
+        if not shares:
+            table=_section(text,["買付け等を行った株券等の数"],["（２）あん分比例方式","(2) あん分比例方式","公開買付報告書の写し"])
+            # The TDnet tender-result table is column-ordered: planned, excess, applied, bought.
+            # Use the final numeric cell only when the explicit 買付数 header is present.
+            if "買付数" in table:
+                cells=re.findall(r"([0-9][0-9,]*)\\s*株",norm(table))
+                if cells:
+                    shares={"value":float(cells[-1].replace(",","")),"raw":cells[-1]+"株","label":"買付数 table final cell"}
         amount=_number_after(result_sec,["株式の取得価額の総額","取得価額の総額","取得総額"],"amount")
         out.update(event_type="issuer_tender_offer_result",execution_status="actual_result_reported",
                    actual_shares=shares,actual_amount_yen=amount,
