@@ -57,7 +57,7 @@ def parse(text):
       "period_shares":find_value(blocks.get("period",""),["取得した株式の総数","買付株式数","取得株式数"],"shares"),
       "period_amount":find_value(blocks.get("period",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount"),
       "cumulative_shares":find_value(blocks.get("cumulative",""),["取得した株式の総数","買付株式数","取得株式数"],"shares"),
-      "cumulative_amount":find_value(blocks.get("cumulative",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount"),
+      "cumulative_amount":find_value(blocks.get("cumulative",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価額の総数","取得価格の総額","買付総額"],"amount"),
       "resolution_limit_shares":find_value(blocks.get("resolution",""),["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares"),
       "resolution_limit_amount":find_value(blocks.get("resolution",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount")
     }
