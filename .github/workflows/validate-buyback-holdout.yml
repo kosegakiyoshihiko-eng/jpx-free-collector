@@ -15,6 +15,7 @@ on:
       - "tests/test_buyback_manual_audit.py"
       - "tests/test_buyback_edge_audit.py"
       - "tests/test_buyback_manual_audit_30.py"
+      - "tests/test_buyback_manual_audit_remaining20.py"
       - ".github/workflows/validate-buyback-holdout.yml"
   workflow_dispatch:
 
@@ -37,7 +38,7 @@ jobs:
           sudo apt-get install -y tesseract-ocr tesseract-ocr-jpn
       - name: Preflight syntax and import paths
         run: |
-          python -m py_compile scripts/parse_buyback_fields.py scripts/classify_buyback_disclosures.py scripts/extract_buyback_events.py scripts/ocr_buyback_pdf.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py tests/test_buyback_event_classifier.py tests/test_buyback_event_extractor.py tests/test_buyback_manual_audit.py tests/test_buyback_edge_audit.py tests/test_buyback_manual_audit_30.py
+          python -m py_compile scripts/parse_buyback_fields.py scripts/classify_buyback_disclosures.py scripts/extract_buyback_events.py scripts/ocr_buyback_pdf.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py tests/test_buyback_event_classifier.py tests/test_buyback_event_extractor.py tests/test_buyback_manual_audit.py tests/test_buyback_edge_audit.py tests/test_buyback_manual_audit_30.py tests/test_buyback_manual_audit_remaining20.py
           PYTHONPATH=scripts python -c "from parse_buyback_fields import parse; print(\"PARSER_IMPORT_PREFLIGHT_PASS\")"
       - name: Run parser fixtures and existing golden tests
         run: python tests/test_parser_fixtures.py
@@ -55,6 +56,8 @@ jobs:
         run: PYTHONPATH=scripts python tests/test_buyback_edge_audit.py
       - name: Independently audit 10 more source PDFs (30 total)
         run: PYTHONPATH=scripts python tests/test_buyback_manual_audit_30.py
+      - name: Independently audit remaining 20 source PDFs (50 total)
+        run: PYTHONPATH=scripts python tests/test_buyback_manual_audit_remaining20.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
