@@ -38,3 +38,30 @@ expected={"period_shares":4357800,"period_amount_yen":5632970450,
 "cumulative_shares":9109600,"cumulative_amount_yen":11999975100}
 for k,v in expected.items(): assert r[k] and r[k]["value"]==v,(k,v,r[k])
 print("PASS: OCR spaced thousands separators, six fields")
+
+
+# PSM 6 and PSM 11 must be parsed separately; PSM 6's missing cumulative amount
+# must not be filled with the monthly amount that appears earlier in PSM 11.
+psm6="""取得した株式の総数 4,357,800株
+株式の取得価額の総額 5,632,970,450円
+取得に関する取締役会決議内容
+取得し得る株式の総数 10,000,000株
+株式の取得価額の総額（上限）
+取得した自己株式の累計
+取得した株式の総数 9,109,600株
+株式の取得価額の総額
+"""
+psm11="""取得した株式の総数 4,357,800株
+株式の取得価額の総額 5,632,970,450円
+取得に関する取締役会決議内容
+取得し得る株式の総数 10,000,000株
+株式の取得価額の総額（上限）120億円
+取得した自己株式の累計
+取得した株式の総数 9,109,600株
+株式の取得価額の総額 11,999,975,100円
+"""
+r=parse_cyberagent_ocr(psm6+"[OCR_PSM11]"+psm11)
+assert r["period_amount_yen"]["value"]==5632970450,r
+assert r["cumulative_amount_yen"]["value"]==11999975100,r
+assert r["resolution_limit_amount_yen"]["value"]==12000000000,r
+print("PASS: independent PSM layout parsing prevents cross-layout contamination")
