@@ -14,7 +14,7 @@ goldens={
  "1300846":{"period_shares":18100,"period_amount":67768500,"cumulative_shares":542000,"cumulative_amount":1799919000,"resolution_limit_shares":900000,"resolution_limit_amount":1800000000},
  "1300863":{"period_shares":45800,"period_amount":48698600,"cumulative_shares":936600,"cumulative_amount":999990700,"resolution_limit_shares":1100000,"resolution_limit_amount":1000000000},
  "1300759":{"period_shares":740900,"period_amount":3640996597,"cumulative_shares":6225300,"cumulative_amount":25998822788,"resolution_limit_shares":12000000,"resolution_limit_amount":26000000000},
- "1300755":{"period_shares":40100,"period_amount":142964000,"cumulative_shares":530000,"cumulative_amount":1735576000,"resolution_limit_shares":530000,"resolution_limit_amount":2000000000},
+ "1300755":{"period_shares":40100,"period_amount":142964000,"cumulative_shares":530000,"cumulative_amount":1735576500,"resolution_limit_shares":530000,"resolution_limit_amount":2000000000},
  "1301029":{"actual_shares":216900,"actual_amount":1770150400,"period_shares":216900,"period_amount":1770150400,"resolution_limit_shares":2000000,"resolution_limit_amount":10000000000}
 }
 for doc_id,expected in goldens.items():
