@@ -4,7 +4,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from parse_buyback_fields import parse
 from classify_buyback_disclosures import classify
 from extract_buyback_events import extract_event
-from ocr_buyback_pdf import ocr_pdf
+from ocr_buyback_pdf import ocr_pdf, parse_cyberagent_ocr
 
 OUT=pathlib.Path('buyback_holdout'); OUT.mkdir(exist_ok=True)
 BASE='https://webapi.yanoshin.jp/webapi/tdnet/list'
@@ -48,6 +48,16 @@ for day in DATES:
    (OUT/(docid+'.txt')).write_text(txt,encoding='utf-8');parsed=parse(txt)
    event=classify(title,txt)
    event_extract=extract_event(title,txt)
+   if ocr_meta is not None and code == "4751":
+    op=parse_cyberagent_ocr(txt)
+    parsed.update({
+     "period_shares":op["period_shares"],
+     "period_amount":op["period_amount_yen"],
+     "resolution_limit_shares":op["resolution_limit_shares"],
+     "resolution_limit_amount":op["resolution_limit_amount_yen"],
+     "cumulative_shares":op["cumulative_shares"],
+     "cumulative_amount":op["cumulative_amount_yen"]
+    })
    rows.append({'id':docid,'date':day,'company_code':code,'company_name':x.get('company_name') or x.get('company'),'title':title,'pages':len(doc),'pdf_sha256':hashlib.sha256(raw).hexdigest(),'text_chars':len(txt),'ocr_used':ocr_meta is not None,'ocr_engine':ocr_meta['engine'] if ocr_meta else None,'event_type':event['event_type'],'actual_execution_evidence':event['actual_execution_evidence'],'classification_reason':event['reason'],'event_extraction':event_extract,'parsed':parsed})
   except Exception as e:failures.append({'date':day,'id':docid,'code':code,'title':title,'error':str(e)[:300]})
   if len(rows)>=20:break
@@ -68,7 +78,7 @@ with (OUT/'holdout_results.csv').open('w',newline='',encoding='utf-8-sig') as f:
   row["event_planned_shares"]=ex["planned_shares"]["value"] if ex["planned_shares"] else ""
   row["event_planned_amount_yen"]=ex["planned_amount_yen"]["value"] if ex["planned_amount_yen"] else ""
   row["event_review_required"]=ex["review_required"]
-  for k in fields[15:]:
+  for k in fields[17:]:
    v=r['parsed'].get(k);row[k]=v['value'] if v else ''
   w.writerow(row)
 field_keys=["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]
