@@ -17,7 +17,6 @@ def _number_after(text, labels, kind):
             if kind=="shares":
                 value*= {"株":1,"千株":1000,"万株":10000}[m.group(2)]
             else:
-            if kind=="amount":
                 value*= {"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[m.group(2)]
             return {"value":value,"raw":m.group(0),"label":label}
     return None
