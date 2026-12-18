@@ -47,13 +47,13 @@ def parse(text):
     sections=split_sections(text)
     out={k:None for k in ["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]}
     for heading,body in sections:
-        h=normalize(heading+" "+body[:500])
+        h=normalize(heading)
         is_cum=bool(re.search(r"累計|累積",h))
         is_res=bool(re.search(r"決議内容|取締役会における決議|取得し得る|取得可能",h))
         is_period=bool(re.search(r"取得状況|買付期間|取得結果|当月|取得終了",h)) and not is_cum and not is_res
         if is_cum:
             out["cumulative_shares"]=out["cumulative_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-            out["cumulative_amount"]=out["cumulative_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
+            out["cumulative_amount"]=out["cumulative_amount"] or find_value(body,["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount")
         elif is_res:
             out["resolution_limit_shares"]=out["resolution_limit_shares"] or find_value(body,["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares")
             out["resolution_limit_amount"]=out["resolution_limit_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
