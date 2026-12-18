@@ -17,7 +17,7 @@ def classify(title, text):
         return {'event_type':'issuer_tender_offer_result','actual_execution_evidence':'actual_result_reported','reason':'公開買付け結果。買付数・応募数・取得価額の結果欄を優先'}
     if '公開買付け' in title:
         return {'event_type':'issuer_tender_offer_announcement','actual_execution_evidence':'planned_only','reason':'公開買付けの決議・開始。買付予定数と実際の買付数を分離'}
-    if re.search(r'tostnet\\s*-\\s*3', t, re.I):
+    if re.search(r'tostnet\s*-\s*3', t, re.I):
         if any(k in title for k in ['取得結果','買付結果']) or ('取得した株式の総数' in t and '取得価額の総額' in t):
             return {'event_type':'tostnet_result','actual_execution_evidence':'actual_result_reported','reason':'ToSTNeT-3の約定・取得結果を含む'}
         return {'event_type':'tostnet_announcement','actual_execution_evidence':'planned_only','reason':'ToSTNeT-3の買付委託・予定。実際の約定前なので実績に計上しない'}
