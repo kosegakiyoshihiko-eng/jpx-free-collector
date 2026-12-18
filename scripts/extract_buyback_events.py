@@ -49,7 +49,7 @@ def extract_event(title,text):
         return out
     # Corrections amend prior disclosures; they are not a new buyback execution event.
     if "訂正" in title or (re.search(r"^[（(]?変更[）)]?|変更に関するお知らせ", title) and "自己株式" in title):
-        out.update(event_type="change_disclosure" if "変更" in title else "correction_disclosure",execution_status="not_assessable_correction",review_required=True)
+        out.update(event_type="correction_disclosure" if "訂正" in title else "change_disclosure",execution_status="not_assessable_correction",review_required=True)
         return out
     if "公開買付けへの応募" in title or ("応募結果" in title and "公開買付け" in title):
         out.update(event_type="shareholder_application_not_issuer_buyback",execution_status="not_issuer_buyback",review_required=False)
