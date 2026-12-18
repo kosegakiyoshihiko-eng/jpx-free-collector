@@ -68,4 +68,8 @@ def parse_cyberagent_ocr(text):
     psm6, psm11 = text.split("[OCR_PSM11]", 1)
     first = _parse_cyberagent_ocr_single(psm6)
     second = _parse_cyberagent_ocr_single(psm11)
-    return {key: (first.get(key) or second.get(key)) for key in first}
+    merged = {key: (first.get(key) or second.get(key)) for key in first}
+    # PSM 11 is materially better at tabular reference/cumulative amounts.
+    for key in ("resolution_limit_amount_yen","cumulative_amount_yen"):
+        merged[key] = second.get(key) or first.get(key)
+    return merged
