@@ -1,7 +1,9 @@
 import re, unicodedata
 
 def norm(s):
-    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s or "")).strip()
+    s=unicodedata.normalize("NFKC", s or "")
+    s=re.sub(r"[\u200b-\u200f\ufeff]","",s)
+    return re.sub(r"\s+", " ", s).strip()
 
 def _number_after(text, labels, kind):
     t=norm(text)
