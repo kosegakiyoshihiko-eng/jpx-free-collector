@@ -44,6 +44,7 @@ print("PASS: OCR spaced thousands separators, six fields")
 # must not be filled with the monthly amount that appears earlier in PSM 11.
 psm6="""取得した株式の総数 4,357,800株
 株式の取得価額の総額 5,632,970,450円
+(参考)
 取得に関する取締役会決議内容
 取得し得る株式の総数 10,000,000株
 株式の取得価額の総額（上限）
