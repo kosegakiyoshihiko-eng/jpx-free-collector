@@ -61,18 +61,6 @@ def _parse_cyberagent_ocr_single(text):
             "cumulative_shares":cumulative_shares,"cumulative_amount_yen":cumulative_amount}
 
 
-def _parse_cyberagent_ocr_single(text):
-    # OCR PSM 6 and PSM 11 are stored separately. Parse each independently
-    # so a missing table value in one layout cannot borrow a nearby value
-    # from another layout's unrelated section.
-    if "[OCR_PSM11]" not in text:
-        return _parse_cyberagent_ocr_single(text)
-    psm6, psm11 = text.split("[OCR_PSM11]", 1)
-    first = _parse_cyberagent_ocr_single(psm6)
-    second = _parse_cyberagent_ocr_single(psm11)
-    return {key: (first.get(key) or second.get(key)) for key in first}
-
-
 def parse_cyberagent_ocr(text):
     # Parse PSM layouts independently to avoid cross-layout value contamination.
     if "[OCR_PSM11]" not in text:
