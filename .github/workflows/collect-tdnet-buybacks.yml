@@ -1,7 +1,18 @@
-name: Build historical TDnet buyback disclosure database
+name: Build historical TDnet buyback disclosure database (chunked pilot)
 
 on:
   workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Start date (YYYY-MM-DD)"
+        required: true
+        default: "2022-04-01"
+        type: string
+      end_date:
+        description: "End date (YYYY-MM-DD); start with a 3-month pilot"
+        required: true
+        default: "2022-06-30"
+        type: string
 
 permissions:
   contents: read
@@ -9,17 +20,26 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 45
+    env:
+      START_DATE: \${{ inputs.start_date }}
+      END_DATE: \${{ inputs.end_date }}
+      DAILY_LIMIT: "5000"
+      REQUEST_DELAY_SECONDS: "1.05"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Collect daily TDnet index records from 2022-04-01
+      - name: Validate date range and collector syntax
+        run: |
+          python -m py_compile scripts/collect_tdnet_buybacks.py
+          python -c "import datetime, os; s=datetime.date.fromisoformat(os.environ['START_DATE']); e=datetime.date.fromisoformat(os.environ['END_DATE']); assert e>=s; assert (e-s).days<=92, 'Run at most a 3-month chunk'"
+      - name: Collect TDnet index metadata for selected date range
         run: python3 scripts/collect_tdnet_buybacks.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: tdnet-buyback-history-${{ github.run_id }}
+          name: tdnet-buyback-metadata-\${{ github.run_id }}
           path: buyback_data/
           retention-days: 30
