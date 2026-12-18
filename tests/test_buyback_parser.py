@@ -1,4 +1,4 @@
-import importlib.util
+import importlib.util, pathlib
 spec=importlib.util.spec_from_file_location("parser","scripts/parse_buyback_fields.py")
 mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 text="""Ⅰ．2026年11月における自己株式の取得状況
@@ -13,10 +13,26 @@ text="""Ⅰ．2026年11月における自己株式の取得状況
 """
 x=mod.parse(text)
 expected={"period_shares":83700,"period_amount":132562500,"cumulative_shares":500000,"cumulative_amount":796121900,"resolution_limit_shares":800000,"resolution_limit_amount":1500000000}
-for k,v in expected.items():
-    assert x[k] is not None and x[k]["value"]==v,(k,v,x[k])
+for k,v in expected.items(): assert x[k] and x[k]["value"]==v,(k,v,x[k])
 assert mod.find_value("買付総額 15 億円",["買付総額"],"amount")["value"]==1500000000
 split="自己株式の取得状況\n３．株式の取得価額の\n総額 12,345,000 円"
-got=mod.find_value(split,["株式の取得価額の総額"],"amount")
-assert got is not None and got["value"]==12345000,got
-print("PASS: six semantic fields, unit conversion, wrapped Japanese label")
+assert mod.find_value(split,["株式の取得価額の総額"],"amount")["value"]==12345000
+assert mod.find_value("取得価格の総額 260,499,400 円",["株式の取得価格の総額","取得価格の総額"],"amount")["value"]==260499400
+
+# Golden tests against actual TDnet PDF text extracted in the workflow.
+goldens={
+ "1299451.txt":{"period_shares":199000,"period_amount":1021426800,"cumulative_shares":2106600,"cumulative_amount":11274072100,"resolution_limit_amount":13000000000},
+ "1299453.txt":{"period_shares":2464900,"period_amount":6033102600,"cumulative_shares":2464900,"cumulative_amount":6033102600,"resolution_limit_amount":25000000000},
+ "1299454.txt":{"period_shares":153400,"period_amount":260499400,"cumulative_shares":665100,"cumulative_amount":1218536500,"resolution_limit_amount":2500000000},
+ "1299459.txt":{"period_shares":83700,"period_amount":132562500,"cumulative_shares":487600,"cumulative_amount":796121900,"resolution_limit_shares":800000,"resolution_limit_amount":1500000000},
+ "1302091.txt":{"period_shares":7041200,"period_amount":32654509581,"cumulative_shares":32893800,"cumulative_amount":160373023032},
+ "1302107.txt":{"period_shares":236600,"period_amount":643042700,"cumulative_shares":2075000,"cumulative_amount":5915410500,"resolution_limit_shares":2075000,"resolution_limit_amount":6000000000}
+}
+base=pathlib.Path("buyback_parser_validation")
+for filename,fields in goldens.items():
+    f=base/filename
+    if not f.exists(): continue
+    got=mod.parse(f.read_text(encoding="utf-8"))
+    for key,value in fields.items():
+        assert got[key] is not None and got[key]["value"]==value,(filename,key,value,got[key])
+print("PASS: fixtures + available real-PDF golden checks")
