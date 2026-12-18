@@ -11,12 +11,12 @@ def amount_yen(value,unit):
     return float(value.replace(",",""))*{"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[unit]
 
 def find_value(section,labels,kind):
-    t=re.sub(r"\\s+"," ",normalize(section))
+    t=re.sub(r"\s+"," ",normalize(section))
     number=r"([0-9][0-9,]*)\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
     for label in labels:
         # Allow PDF line breaks within labels, e.g. "取得価額の\n総額".
         labelpat=r"\s*".join(re.escape(x) for x in normalize(label).split())
-        pat=re.compile(labelpat+r"[^\n]{0,100}?"+number)
+        pat=re.compile(labelpat+r".{0,100}?"+number)
         m=pat.search(t)
         if m:
             val=float(m.group(1).replace(",","")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
