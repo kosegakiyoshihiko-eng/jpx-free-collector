@@ -1,0 +1,58 @@
+import json, pathlib, urllib.request, urllib.parse, time, hashlib, csv
+import pymupdf
+from scripts.parse_buyback_fields import parse
+
+OUT=pathlib.Path('buyback_holdout'); OUT.mkdir(exist_ok=True)
+BASE='https://webapi.yanoshin.jp/webapi/tdnet/list'
+DATES=['20261217','20261216','20261215','20261210','20261209','20261208','20261207','20261204','20261202','20261127']
+KEYWORDS=['自己株式の取得状況','自己株式の取得結果','自己株式の取得終了','自己株式の取得に関するお知らせ','自己株式立会外買付取引','自己株式の公開買付け']
+def get_json(day):
+ url=f'{BASE}/{day}.json?'+urllib.parse.urlencode({'limit':'1500'})
+ req=urllib.request.Request(url,headers={'User-Agent':'IRCS-IR-Research/1.0','Accept':'application/json'})
+ with urllib.request.urlopen(req,timeout=45) as r:return json.loads(r.read().decode('utf-8'))
+def fetch_pdf(url,dest):
+ candidates=[url]
+ if 'rd.php?' in url:candidates.append(url.split('rd.php?',1)[1])
+ errors=[]
+ for u in dict.fromkeys(candidates):
+  try:
+   req=urllib.request.Request(u,headers={'User-Agent':'Mozilla/5.0','Accept':'application/pdf,*/*'})
+   with urllib.request.urlopen(req,timeout=45) as r:raw=r.read()
+   if not raw.startswith(b'%PDF'):raise RuntimeError('not PDF')
+   dest.write_bytes(raw);return raw
+  except Exception as e:errors.append(str(e))
+ raise RuntimeError(';'.join(errors))
+seen=set();rows=[];failures=[]
+for day in DATES:
+ try:payload=get_json(day)
+ except Exception as e:
+  failures.append({'date':day,'error':'API '+str(e)[:250]});continue
+ for wrapper in payload.get('items',[]):
+  x=wrapper.get('Tdnet',wrapper);title=str(x.get('title') or '')
+  if not any(k in title for k in KEYWORDS):continue
+  code=str(x.get('company_code') or x.get('code') or '');docid=str(x.get('id') or '')
+  url=str(x.get('document_url') or x.get('url') or '')
+  if not code or not docid or not url or code in seen:continue
+  seen.add(code)
+  try:
+   dest=OUT/(docid+'.pdf');raw=fetch_pdf(url,dest);doc=pymupdf.open(dest);txt='\n'.join(pg.get_text('text') for pg in doc)
+   (OUT/(docid+'.txt')).write_text(txt,encoding='utf-8');parsed=parse(txt)
+   rows.append({'id':docid,'date':day,'company_code':code,'company_name':x.get('company_name') or x.get('company'),'title':title,'pages':len(doc),'pdf_sha256':hashlib.sha256(raw).hexdigest(),'text_chars':len(txt),'parsed':parsed})
+  except Exception as e:failures.append({'date':day,'id':docid,'code':code,'title':title,'error':str(e)[:300]})
+  if len(rows)>=20:break
+  time.sleep(.4)
+ if len(rows)>=20:break
+ time.sleep(.8)
+(OUT/'holdout_results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
+(OUT/'holdout_failures.json').write_text(json.dumps(failures,ensure_ascii=False,indent=2),encoding='utf-8')
+fields=['id','date','company_code','company_name','title','pages','text_chars','period_shares','period_amount','cumulative_shares','cumulative_amount','resolution_limit_shares','resolution_limit_amount']
+with (OUT/'holdout_results.csv').open('w',newline='',encoding='utf-8-sig') as f:
+ w=csv.DictWriter(f,fieldnames=fields);w.writeheader()
+ for r in rows:
+  row={k:r.get(k,'') for k in fields}
+  for k in fields[7:]:
+   v=r['parsed'].get(k);row[k]=v['value'] if v else ''
+  w.writerow(row)
+summary={'status':'PASS' if len(rows)>=10 else 'INSUFFICIENT_SAMPLE','unique_companies':len({r['company_code'] for r in rows}),'pdfs_downloaded':len(rows),'failed_documents':len(failures),'dates_searched':DATES,'caveat':'Holdout set excludes the seven golden-test issuers; parser output remains unverified until source-PDF review.'}
+(OUT/'summary.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf-8');print(json.dumps(summary,ensure_ascii=False,indent=2))
+if len(rows)<10:raise SystemExit(2)
