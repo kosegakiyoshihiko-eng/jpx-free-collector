@@ -1,0 +1,30 @@
+name: JPX TOPIX coordinate parser validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Download representative PDFs
+        run: |
+          mkdir -p topix_probe
+          curl -fL --retry 3 -A 'Mozilla/5.0' 'https://www.jpx.co.jp/markets/statistics-equities/monthly/nlsgeu000006eyut-att/03_sisu2204.pdf' -o topix_probe/sample_202204.pdf
+          curl -fL --retry 3 -A 'Mozilla/5.0' 'https://www.jpx.co.jp/markets/statistics-equities/monthly/t13vrt000002q5d1-att/03_sisu2610.pdf' -o topix_probe/sample_202610.pdf
+      - name: Validate coordinate-based TOPIX extraction
+        run: python3 scripts/parse_topix_samples.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jpx-topix-parser-validation-${{ github.run_id }}
+          path: topix_probe/
+          retention-days: 30
