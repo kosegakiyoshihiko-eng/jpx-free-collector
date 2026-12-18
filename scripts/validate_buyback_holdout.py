@@ -48,7 +48,7 @@ for day in DATES:
    (OUT/(docid+'.txt')).write_text(txt,encoding='utf-8');parsed=parse(txt)
    event=classify(title,txt)
    event_extract=extract_event(title,txt)
-   if ocr_meta is not None and code == "4751":
+   if ocr_meta is not None and code.startswith("4751"):
     op=parse_cyberagent_ocr(txt)
     parsed.update({
      "period_shares":op["period_shares"],
