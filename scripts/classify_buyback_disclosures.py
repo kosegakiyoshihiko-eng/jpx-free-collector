@@ -1,7 +1,7 @@
 import re, unicodedata
 
 def norm(s):
-    return re.sub(r'\\s+', ' ', unicodedata.normalize('NFKC', s or ''))
+    return re.sub(r'\s+', ' ', unicodedata.normalize('NFKC', s or ''))
 
 def classify(title, text):
     t=norm(title+' '+text)
