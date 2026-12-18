@@ -1,0 +1,26 @@
+name: TDnet buyback parser independent company holdout
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  holdout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Fetch 20 held-out company PDFs and parse without golden tuning
+        run: python3 scripts/validate_buyback_holdout.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buyback-holdout-${{ github.run_id }}
+          path: buyback_holdout/
+          retention-days: 30
