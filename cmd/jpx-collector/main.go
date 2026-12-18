@@ -25,7 +25,8 @@ type Manifest struct {
 }
 
 func main() {
-	from := time.Date(2022, 4, 1, 0, 0, 0, 0, time.UTC)
+	// Start at the first full JPX reporting week after the April 2022 market reform.
+	from := time.Date(2022, 4, 4, 0, 0, 0, 0, time.UTC)
 	to := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
 
 	client, err := datafetch.JPX(datafetch.TWStockConfig{
@@ -56,6 +57,7 @@ func main() {
 		cols[i] = col.Data()
 	}
 	weeks := map[string]bool{}
+	rows := 0
 	for i := 0; i < table.NumRows(); i++ {
 		row := make([]string, 8)
 		for j := range names {
@@ -68,8 +70,14 @@ func main() {
 				row[j] = fmt.Sprint(x)
 			}
 		}
+		// Export only the combined Tokyo and Nagoya market, excluding the
+		// transition week ending 2022-04-01.
+		if row[2] != "Tokyo & Nagoya" || row[0] < "2022-04-04" {
+			continue
+		}
 		must(w.Write(row))
-		if row[2] == "Tokyo & Nagoya" { weeks[row[0]] = true }
+		rows++
+		weeks[row[0]] = true
 	}
 	w.Flush()
 	must(w.Error())
@@ -78,8 +86,8 @@ func main() {
 	manifest := Manifest{
 		From: from.Format("2006-01-02"), To: to.Format("2006-01-02"),
 		Unit: "thousand yen", Market: "Tokyo & Nagoya",
-		Rows: table.NumRows(), Weeks: len(weeks), Generated: time.Now().UTC().Format(time.RFC3339),
-		Note: "Parsed-data export from Insyra. The public DataTable API does not expose original JPX workbook bytes; this is not a raw-source archive.",
+		Rows: rows, Weeks: len(weeks), Generated: time.Now().UTC().Format(time.RFC3339),
+		Note: "Parsed-data export from Insyra. Only Tokyo & Nagoya and weeks starting 2022-04-04 onward are included. Original JPX workbook bytes are not retained by the public DataTable API.",
 	}
 	b, err := json.MarshalIndent(manifest, "", "  ")
 	must(err)
