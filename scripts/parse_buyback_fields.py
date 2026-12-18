@@ -1,66 +1,66 @@
 import re, unicodedata, json, pathlib, csv, hashlib
 import pymupdf
-OUT=pathlib.Path("buyback_parser_validation"); OUT.mkdir(exist_ok=True)
+
+OUT=pathlib.Path("buyback_parser_validation")
+OUT.mkdir(exist_ok=True)
 
 def normalize(text):
-    text=unicodedata.normalize("NFKC",text).replace("\u3000"," ").replace("\r","\n")
-    text=re.sub(r"[ \t]+"," ",text)
-    return re.sub(r"\n{2,}","\n",text)
+    text=unicodedata.normalize("NFKC",text).replace("\u3000"," ")
+    return re.sub(r"\s+"," ",text).strip()
 
 def amount_yen(value,unit):
     return float(value.replace(",",""))*{"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[unit]
 
 def find_value(section,labels,kind):
-    # Collapse every whitespace sequence, including line breaks, before matching.
-    t=re.sub(r"\s+"," ",normalize(section))
+    t=normalize(section)
     number=r"([0-9][0-9,]*)\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
     for label in labels:
-        # Allow whitespace between every character so PDF line wrapping within a label is supported.
         labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
-        m=re.search(labelpat+r".{0,100}?"+number,t)
+        m=re.search(labelpat+r".{0,120}?"+number,t)
         if m:
-            val=float(m.group(1).replace(",","")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
-            return {"value":val,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
+            value=float(m.group(1).replace(",")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
+            return {"value":value,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
     return None
 
-def split_sections(text):
-    t=normalize(text)
-    patterns=[
-      r"(?m)^\s*[ⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩIVX]+[\.．、]\s*",
-      r"(?m)^\s*[（(]?ご参考[）)]?.{0,100}(?:決議内容|参考)",
-      r"(?m)^\s*[0-9０-９]+[\.．、]\s*上記取締役会決議に基づき取得した自己株式の累計",
-      r"(?m)^\s*[0-9０-９]+[\.．、]\s*取締役会決議に基づく累計取得状況",
-      r"(?m)^\s*[0-9０-９]+[\.．、].{0,60}(?:累計|累積)取得状況",
-      r"(?m)^\s*[0-9０-９]+[\.．、].{0,60}(?:取締役会|決議内容)"
-    ]
-    starts=set()
-    for pat in patterns: starts.update(m.start() for m in re.finditer(pat,t))
-    if not starts:return [("whole_document",t)]
-    marks=sorted(starts); out=[]
-    if marks[0]>0:out.append(("preamble",t[:marks[0]]))
-    for i,s in enumerate(marks):
-        e=marks[i+1] if i+1<len(marks) else len(t)
-        chunk=t[s:e];out.append((" ".join(chunk.splitlines()[:4])[:220],chunk))
-    return out
+def find_semantic_blocks(text):
+    lines=text.splitlines()
+    anchors=[]
+    for i,line in enumerate(lines):
+        s=normalize(line)
+        if re.search(r"累計|累積",s) and re.search(r"自己株式|取得状況|取得",s):
+            anchors.append((i,"cumulative"))
+        elif "決議内容" in s and re.search(r"取締役会|決議",s):
+            anchors.append((i,"resolution"))
+        elif re.search(r"自己株式の取得状況|自己株式の取得結果|自己株式の取得.*取得終了",s):
+            anchors.append((i,"period"))
+    anchors=sorted(set(anchors))
+    blocks={}
+    pidx=next((i for i,k in anchors if k=="period"),None)
+    if pidx is not None:
+        end=min([i for i,k in anchors if i>pidx and k in ("cumulative","resolution")]+[len(lines)])
+        blocks["period"]="\n".join(lines[pidx:end])
+    for kind in ("cumulative","resolution"):
+        idx=next((i for i,k in anchors if k==kind),None)
+        if idx is not None:
+            end=min([i for i,k in anchors if i>idx and k!=kind]+[len(lines)])
+            blocks[kind]="\n".join(lines[idx:end])
+    if "period" not in blocks:
+        idx=next((i for i,line in enumerate(lines) if "取得状況" in normalize(line) or "取得結果" in normalize(line)),None)
+        if idx is not None:
+            end=min([i for i,k in anchors if i>idx and k in ("cumulative","resolution")]+[len(lines)])
+            blocks["period"]="\n".join(lines[idx:end])
+    return blocks
 
 def parse(text):
-    sections=split_sections(text)
-    out={k:None for k in ["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]}
-    for heading,body in sections:
-        h=normalize(heading)
-        is_cum=bool(re.search(r"累計|累積",h))
-        is_res=bool(re.search(r"決議内容|取締役会における決議|取得し得る|取得可能",h))
-        is_period=bool(re.search(r"取得状況|買付期間|取得結果|当月|取得終了",h)) and not is_cum and not is_res
-        if is_cum:
-            out["cumulative_shares"]=out["cumulative_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-            out["cumulative_amount"]=out["cumulative_amount"] or find_value(body,["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount")
-        elif is_res:
-            out["resolution_limit_shares"]=out["resolution_limit_shares"] or find_value(body,["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares")
-            out["resolution_limit_amount"]=out["resolution_limit_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
-        elif is_period:
-            out["period_shares"]=out["period_shares"] or find_value(body,["取得した株式の総数","買付株式数","取得株式数"],"shares")
-            out["period_amount"]=out["period_amount"] or find_value(body,["株式の取得価額の総額","取得価額の総額","買付総額"],"amount")
-    return out
+    blocks=find_semantic_blocks(text)
+    return {
+      "period_shares":find_value(blocks.get("period",""),["取得した株式の総数","買付株式数","取得株式数"],"shares"),
+      "period_amount":find_value(blocks.get("period",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount"),
+      "cumulative_shares":find_value(blocks.get("cumulative",""),["取得した株式の総数","買付株式数","取得株式数"],"shares"),
+      "cumulative_amount":find_value(blocks.get("cumulative",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount"),
+      "resolution_limit_shares":find_value(blocks.get("resolution",""),["取得し得る株式の総数","取得可能株式数","取得する株式の総数"],"shares"),
+      "resolution_limit_amount":find_value(blocks.get("resolution",""),["株式の取得価額の総額","株式の取得価格の総額","取得価額の総額","取得価格の総額","買付総額"],"amount")
+    }
 
 def main():
     results=[]
@@ -77,4 +77,5 @@ def main():
                 v=r["parsed"][k];row[k]=v["value"] if v else ""
             w.writerow(row)
     print(json.dumps(results,ensure_ascii=False,indent=2))
+
 if __name__=="__main__":main()
