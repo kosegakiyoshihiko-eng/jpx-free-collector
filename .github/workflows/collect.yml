@@ -1,0 +1,27 @@
+name: JPX investor types (free)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.26.8'
+          cache: true
+      - name: Collect JPX weekly investor types
+        run: go run ./cmd/jpx-collector
+      - name: Validate dataset and create hash
+        run: python3 scripts/validate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jpx-investor-types-${{ github.run_id }}
+          path: output/
+          retention-days: 30
