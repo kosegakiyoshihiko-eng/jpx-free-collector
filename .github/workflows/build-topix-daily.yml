@@ -1,0 +1,25 @@
+name: Build TOPIX daily history from JPX PDFs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Download JPX monthly PDFs and build TOPIX daily series
+        run: python3 scripts/build_topix_daily.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jpx-topix-daily-${{ github.run_id }}
+          path: topix_daily/
+          retention-days: 30
