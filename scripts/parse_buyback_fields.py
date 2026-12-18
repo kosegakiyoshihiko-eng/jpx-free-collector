@@ -18,7 +18,7 @@ def find_value(section,labels,kind):
         labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
         m=re.search(labelpat+r".{0,120}?"+number,t)
         if m:
-            value=float(m.group(1).replace(",")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
+            value=float(m.group(1).replace(",","")) if kind=="shares" else amount_yen(m.group(1),m.group(2))
             return {"value":value,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
     return None
 
