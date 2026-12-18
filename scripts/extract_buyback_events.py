@@ -62,7 +62,10 @@ def extract_event(title,text):
         return out
     if "公開買付け" in title and ("結果" in title or "取得終了" in title):
         table=_section(text,["買付け等の結果","買付け等を行った株券等の数"],["（２）あん分比例","(2) あん分比例","公開買付報告書"])
-        shares=_number_after(table,["買付数","買付け数"],"shares")
+        # In the offer-result table, "買付予定数" is a different field from "買付数".
+        # Require the exact result-row label followed by the security type.
+        shares_match=re.search(r"買付数\\s*普通株式\\s*([0-9][0-9,]*)\\s*株",norm(table))
+        shares={"value":float(shares_match.group(1).replace(",","")),"raw":shares_match.group(0),"label":"買付数"} if shares_match else None
         result_sec=_section(text,["Ⅱ．自己株式の取得終了","Ⅱ.自己株式の取得終了","自己株式の取得終了について"],["公開買付報告書の写し","以上"])
         amount=_number_after(result_sec,["株式の取得価額の総額","取得価額の総額","取得総額"],"amount")
         out.update(event_type="issuer_tender_offer_result",execution_status="actual_result_reported",
