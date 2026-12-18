@@ -1,13 +1,13 @@
 import re, unicodedata
 
 def norm(s):
-    return re.sub(r"\\s+"," ",unicodedata.normalize("NFKC",s or "")).strip()
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", s or "")).strip()
 
 def _number_after(text, labels, kind):
     t=norm(text)
-    num=r"([0-9][0-9,]*)\\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\\.[0-9]+)?)\\s*(億円|百万円|千円|万円|円)"
+    num=r"([0-9][0-9,]*)\s*株" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
     for label in labels:
-        labelpat=r"\\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
+        labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
         m=re.search(labelpat+r"[^0-9]{0,80}"+num,t)
         if m:
             value=float(m.group(1).replace(",",""))
@@ -30,7 +30,7 @@ def _section(text, start_labels, stop_labels):
         if any(label in norm(lines[i]) for label in stop_labels):
             end=i
             break
-    return "\\n".join(lines[start:end])
+    return "\n".join(lines[start:end])
 
 def extract_event(title,text):
     title=norm(title); text=text or ""
@@ -74,8 +74,7 @@ def extract_event(title,text):
         out.update(event_type="issuer_tender_offer_announcement",execution_status="planned_only")
         sec=_section(text,["買付け等の概要","取得に係る事項の内容"],["買付け等の結果","（ご参考）"])
         out["planned_shares"]=_number_after(sec,["買付予定数","取得する株式の総数","買付予定株式数"],"shares")
-        out["planned_amount_yen"]=_number_after(sec,["買付予定数","買付価格"],"amount")
-        out["evidence"]=[x for x in [out["planned_shares"],out["planned_amount_yen"]] if x]
+        out["evidence"]=[x for x in [out["planned_shares"]] if x]
         return out
     if any(k in title for k in ["取得状況","取得結果","取得終了"]):
         out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported")
