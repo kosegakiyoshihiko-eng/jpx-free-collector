@@ -109,6 +109,20 @@ def extract_event(title,text):
         out["planned_shares"]=_number_after(sec,["買付予定数","取得する株式の総数","買付予定株式数"],"shares")
         out["evidence"]=[x for x in [out["planned_shares"]] if x]
         return out
+    if "自己株式の取得状況" in text and "自己株式の取得結果" in text:
+        # Two distinct periods: current-month status and full-period final result.
+        monthly=_section(text,["１．自己株式の取得状況","1.自己株式の取得状況"],["２．自己株式の取得結果","2.自己株式の取得結果"])
+        final=_section(text,["２．自己株式の取得結果","2.自己株式の取得結果"],["３．自己株式の消却","（ご参考）","(ご参考)"])
+        month_shares=_number_after(monthly,["取得した株式の総数"],"shares")
+        month_amount=_number_after(monthly,["取得価額の総額","株式の取得価額の総額"],"amount")
+        total_shares=_number_after(final,["取得した株式の総数"],"shares")
+        total_amount=_number_after(final,["株式の取得価額の総額","取得価額の総額"],"amount")
+        out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported",
+                   actual_shares=month_shares,actual_amount_yen=month_amount,
+                   total_shares=total_shares,total_amount_yen=total_amount,
+                   review_required=not bool(month_shares and month_amount and total_shares and total_amount))
+        out["evidence"]=[x for x in [month_shares,month_amount,total_shares,total_amount] if x]
+        return out
     if any(k in title for k in ["取得状況","取得結果","取得終了"]):
         # Main result section ends before reference/board-resolution material.
         sec=_section(text,["取得の内容","取得状況","取得結果","取得終了について"],["（参考）","(参考)","（ご参考）","(ご参考)","ご参考","以上"])
