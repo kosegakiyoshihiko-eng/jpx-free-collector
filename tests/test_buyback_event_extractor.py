@@ -21,8 +21,9 @@ assert r["execution_status"]=="actual_result_reported" and r["actual_shares"]["v
 # Tender offer result: take accepted purchase quantity, not tendered/offer limit; amount from completion section.
 r=extract_event("自己株式の公開買付けの結果及び取得終了に関するお知らせ",
 """２．買付け等の結果
-応募数 646,928 株
-買付数 646,928 株
+買付予定数 普通株式 711,621 株
+応募数 普通株式 646,928 株
+買付数 普通株式 646,928 株
 Ⅱ．自己株式の取得終了について
 （２）取得した株式の総数 646,928 株
 （３）株式の取得価額の総額 1,111,422,304 円""")
