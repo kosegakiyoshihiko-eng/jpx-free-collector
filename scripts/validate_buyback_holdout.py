@@ -8,7 +8,7 @@ from ocr_buyback_pdf import ocr_pdf, parse_cyberagent_ocr
 
 OUT=pathlib.Path('buyback_holdout'); OUT.mkdir(exist_ok=True)
 BASE='https://webapi.yanoshin.jp/webapi/tdnet/list'
-DATES=['20261217','20261216','20261215','20261210','20261209','20261208','20261207','20261204','20261202','20261127']
+DATES=['20261218','20261217','20261216','20261215','20261214','20261211','20261210','20261209','20261208','20261207','20261204','20261203','20261202','20261201','20261130','20261127','20261126','20261125','20261124','20261120','20261119','20261118','20261117','20261116','20261113','20261112','20261111','20261110','20261109','20261106']
 KEYWORDS=['自己株式の取得状況','自己株式の取得結果','自己株式の取得終了','自己株式の取得に関するお知らせ','自己株式立会外買付取引','自己株式の公開買付け']
 def get_json(day):
  url=f'{BASE}/{day}.json?'+urllib.parse.urlencode({'limit':'1500'})
@@ -60,9 +60,9 @@ for day in DATES:
     })
    rows.append({'id':docid,'date':day,'company_code':code,'company_name':x.get('company_name') or x.get('company'),'title':title,'pages':len(doc),'pdf_sha256':hashlib.sha256(raw).hexdigest(),'text_chars':len(txt),'ocr_used':ocr_meta is not None,'ocr_engine':ocr_meta['engine'] if ocr_meta else None,'event_type':event['event_type'],'actual_execution_evidence':event['actual_execution_evidence'],'classification_reason':event['reason'],'event_extraction':event_extract,'parsed':parsed})
   except Exception as e:failures.append({'date':day,'id':docid,'code':code,'title':title,'error':str(e)[:300]})
-  if len(rows)>=20:break
+  if len(rows)>=50:break
   time.sleep(.4)
- if len(rows)>=20:break
+ if len(rows)>=50:break
  time.sleep(.8)
 (OUT/'holdout_results.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
 (OUT/'holdout_failures.json').write_text(json.dumps(failures,ensure_ascii=False,indent=2),encoding='utf-8')
