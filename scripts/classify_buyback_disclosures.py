@@ -9,13 +9,15 @@ def classify(title, text):
         return {'event_type':'image_or_unreadable_pdf','actual_execution_evidence':'not_assessable','reason':'テキスト抽出不能。OCRまたは別抽出方式が必要'}
     if '訂正' in title or '訂正' in t[:250]:
         return {'event_type':'correction_disclosure','actual_execution_evidence':'not_assessable','reason':'訂正開示。訂正対象の原資料と対で扱う'}
+    if re.search(r"^[（(]?変更[）)]?|変更に関するお知らせ", title) and "自己株式" in t:
+        return {'event_type':'change_disclosure','actual_execution_evidence':'not_new_execution','reason':'既存の決議・公開買付条件の変更。新規取得実績として二重計上しない'}
     if '公開買付けへの応募' in title or '応募結果' in title and '公開買付け' in title:
         return {'event_type':'shareholder_tender_offer_application','actual_execution_evidence':'not_issuer_buyback','reason':'保有株主側の応募・売却であり、発行会社自身の買付実績ではない'}
     if '公開買付け' in title and ('結果' in title or '取得終了' in title):
         return {'event_type':'issuer_tender_offer_result','actual_execution_evidence':'actual_result_reported','reason':'公開買付け結果。買付数・応募数・取得価額の結果欄を優先'}
     if '公開買付け' in title:
         return {'event_type':'issuer_tender_offer_announcement','actual_execution_evidence':'planned_only','reason':'公開買付けの決議・開始。買付予定数と実際の買付数を分離'}
-    if 'ToSTNeT-3' in t or 'ＴｏＳＴＮｅＴ－３' in t:
+    if re.search(r'tostnet\\s*-\\s*3', t, re.I):
         if any(k in title for k in ['取得結果','買付結果']) or ('取得した株式の総数' in t and '取得価額の総額' in t):
             return {'event_type':'tostnet_result','actual_execution_evidence':'actual_result_reported','reason':'ToSTNeT-3の約定・取得結果を含む'}
         return {'event_type':'tostnet_announcement','actual_execution_evidence':'planned_only','reason':'ToSTNeT-3の買付委託・予定。実際の約定前なので実績に計上しない'}
