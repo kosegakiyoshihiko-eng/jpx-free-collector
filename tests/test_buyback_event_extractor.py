@@ -48,3 +48,40 @@ r=extract_event("自己株式の取得結果及び取得終了に関するお知
 （３）株式の取得価額の総額 200,000,000 円（上限）""")
 assert r["actual_shares"]["value"]==106100 and r["actual_amount_yen"]["value"]==120837900,r
 print("PASS: ordinary market-buyback actual fields")
+
+# Actual market-buyback disclosure: extract from the primary section, not the later board limit.
+fixtures=[
+ ("自己株式の取得結果及び取得終了に関するお知らせ",
+  """取得の内容
+（１）取得対象株式の種類 普通株式
+（２）取得した株式の総数 106,100 株
+（３）取得価額 120,837,900 円
+（参考）
+（２）取得し得る株式の総数 210,000 株
+（３）株式の取得価額の総額 200,000,000 円（上限）""",106100,120837900),
+ ("自己株式の取得状況および取得終了に関するお知らせ",
+  """１．取得した株式の種類 当社普通株式
+２．取得期間 2026年12月1日から2026年12月16日まで
+３．取得した株式の総数 1,664,800 株
+４．株式の取得価額の総額 4,939,470,600 円
+５．取得方法 東京証券取引所における市場買付
+（ご参考）
+１．取締役会における決議内容
+（３）株式の取得価額の総額 100億円（上限）""",1664800,4939470600),
+ ("自己株式の取得状況及び取得終了に関するお知らせ",
+  """２．取得した株式の総数
+7,300 株
+３．株式取得価額の総額
+15,859,100 円
+４．取得期間
+2026年12月
+（参考）
+取得した株式の総数 437,600 株
+株式取得価額の総額 999,964,600 円""",7300,15859100)
+]
+for title,body,shares,amount in fixtures:
+    result=extract_event(title,body)
+    assert result["actual_shares"] and result["actual_shares"]["value"]==shares,(title,result)
+    assert result["actual_amount_yen"] and result["actual_amount_yen"]["value"]==amount,(title,result)
+    assert not result["review_required"],(title,result)
+print("PASS: 3 ordinary-market actual-result fixtures")
