@@ -25,7 +25,7 @@ type Manifest struct {
 }
 
 func main() {
-	// Start at the first full JPX reporting week after the April 2022 market reform.
+	// First full JPX reporting week after the April 2022 market reform.
 	from := time.Date(2022, 4, 4, 0, 0, 0, 0, time.UTC)
 	to := time.Date(2026, 12, 11, 0, 0, 0, 0, time.UTC)
 
@@ -70,8 +70,7 @@ func main() {
 				row[j] = fmt.Sprint(x)
 			}
 		}
-		// Export only the combined Tokyo and Nagoya market, excluding the
-		// transition week ending 2022-04-01.
+		// Keep only the combined market and the post-reform weeks.
 		if row[2] != "Tokyo & Nagoya" || row[0] < "2022-04-04" {
 			continue
 		}
