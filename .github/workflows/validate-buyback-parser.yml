@@ -1,0 +1,62 @@
+name: TDnet buyback amount parser unit validation
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pymupdf
+      - name: Download representative current TDnet PDFs and extract text
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,urllib.request,urllib.parse,re,time
+          import pymupdf
+          out=pathlib.Path("buyback_parser_validation");out.mkdir(exist_ok=True)
+          base="https://webapi.yanoshin.jp/webapi/tdnet/list"
+          for day in ["20261218","20261203"]:
+              url=f"{base}/{day}.json?"+urllib.parse.urlencode({"limit":"1500"})
+              req=urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0","Accept":"application/json"})
+              data=json.loads(urllib.request.urlopen(req,timeout=45).read().decode())
+              found=0
+              for wrapper in data.get("items",[]):
+                  x=wrapper.get("Tdnet",wrapper); title=x.get("title","")
+                  if not any(k in title for k in ["自己株式の取得状況","自己株式の取得結果","自己株式の取得終了"]): continue
+                  u=x.get("document_url") or x.get("url") or ""
+                  if not u: continue
+                  candidates=[u]
+                  if "rd.php?" in u:candidates.append(u.split("rd.php?",1)[1])
+                  for candidate in candidates:
+                      try:
+                          req=urllib.request.Request(candidate,headers={"User-Agent":"Mozilla/5.0","Accept":"application/pdf,*/*"})
+                          raw=urllib.request.urlopen(req,timeout=45).read()
+                          if not raw.startswith(b"%PDF"):continue
+                          p=out/(str(x.get("id"))+".pdf");p.write_bytes(raw)
+                          doc=pymupdf.open(p); txt="\n".join(pg.get_text("text") for pg in doc)
+                          (out/(str(x.get("id"))+".txt")).write_text(txt,encoding="utf-8")
+                          found+=1;break
+                      except Exception: pass
+                  if found>=4:break
+                  time.sleep(.5)
+              if found==0: print("WARN no PDF downloaded for",day)
+          PY
+      - name: Compile parser and run label fixtures
+        run: |
+          python3 -m py_compile scripts/parse_buyback_fields.py
+          python3 tests/test_buyback_parser.py
+      - name: Parse extracted sample PDFs
+        run: python3 scripts/parse_buyback_fields.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buyback-parser-validation-${{ github.run_id }}
+          path: buyback_parser_validation/
+          retention-days: 30
