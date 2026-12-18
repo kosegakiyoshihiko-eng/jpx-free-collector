@@ -1,4 +1,4 @@
-from scripts.classify_buyback_disclosures import classify
+from classify_buyback_disclosures import classify
 cases=[
  ('自己株式の取得及び自己株式立会外買付取引（ToSTNeT-3）による自己株式の買付けに関するお知らせ','取得する株式の総数 2,800,000株（上限）','tostnet_announcement','planned_only'),
  ('自己株式立会外買付取引（ToSTNeT-3）による自己株式の取得結果に関するお知らせ','取得した株式の総数 1,050,000株 取得価額の総額 2,880,150,000円','tostnet_result','actual_result_reported'),
