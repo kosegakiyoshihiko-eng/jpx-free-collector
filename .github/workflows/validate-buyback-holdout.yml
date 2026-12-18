@@ -1,6 +1,12 @@
 name: TDnet buyback parser independent company holdout
 
 on:
+  push:
+    paths:
+      - "scripts/parse_buyback_fields.py"
+      - "scripts/validate_buyback_holdout.py"
+      - "tests/test_buyback_parser.py"
+      - ".github/workflows/validate-buyback-holdout.yml"
   workflow_dispatch:
 
 permissions:
@@ -15,9 +21,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install pymupdf
-      - name: Fetch 20 held-out company PDFs and parse without golden tuning
-        run: python3 scripts/validate_buyback_holdout.py
+      - name: Install parser dependency
+        run: python -m pip install pymupdf
+      - name: Preflight syntax and import paths
+        run: |
+          python -m py_compile scripts/parse_buyback_fields.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py
+          PYTHONPATH=scripts python -c "from parse_buyback_fields import parse; from validate_buyback_holdout import get_json; print('IMPORT_PREFLIGHT_PASS')"
+      - name: Run parser fixtures and existing golden tests
+        run: python tests/test_buyback_parser.py
+      - name: Fetch held-out company PDFs and parse
+        run: python scripts/validate_buyback_holdout.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
