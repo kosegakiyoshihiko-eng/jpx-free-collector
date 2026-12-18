@@ -24,7 +24,9 @@ def _section(text, start_labels, stop_labels):
             start=i
             break
     if start is None:
-        return ""
+        # Some TDnet result notices begin immediately with numbered result rows and
+        # have no explicit "取得の内容" heading. In that case, use the body from line 0.
+        start=0
     end=len(lines)
     for i in range(start+1,len(lines)):
         if any(label in norm(lines[i]) for label in stop_labels):
