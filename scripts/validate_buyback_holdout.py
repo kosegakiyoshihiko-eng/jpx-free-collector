@@ -53,7 +53,7 @@ with (OUT/'holdout_results.csv').open('w',newline='',encoding='utf-8-sig') as f:
  w=csv.DictWriter(f,fieldnames=fields);w.writeheader()
  for r in rows:
   row={k:r.get(k,'') for k in fields}
-  for k in fields[7:]:
+  for k in fields[9:]:
    v=r['parsed'].get(k);row[k]=v['value'] if v else ''
   w.writerow(row)
 field_keys=["period_shares","period_amount","cumulative_shares","cumulative_amount","resolution_limit_shares","resolution_limit_amount"]
