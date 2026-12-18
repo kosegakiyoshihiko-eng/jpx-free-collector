@@ -92,3 +92,31 @@ r=extract_event("自己株式立会外買付取引（ToSTNeT-3）による自己
 assert r["actual_shares"] and r["actual_shares"]["value"]==100000,r
 assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==380500000,r
 print("PASS: zero-width Unicode PDF text normalization")
+
+# Yashima Electric ToSTNeT result: PyMuPDF reading order moves values after the issuer/title footer.
+r=extract_event("自己株式の取得及び自己株式立会外買付取引(ToSTNeT-3)による自己株式の取得結果に関するお知らせ",
+"""2 .
+取得の内容
+(1 ) 取得した株式の種類
+当社普通株式
+(2 ) 取得した株式の総数
+(3 ) 株式取得価額の総額
+(１株につき2,706円)
+(4 ) 取得日
+(5 ) 取得方法
+東京証券取引所の自己株式立会外買付取引(ToSTNeT-3)
+による買付け
+（ご参考）自己株式の取得に関する決議内容
+2026年12月17日
+会社名
+八洲電機株式会社
+自己株式の取得及び自己株式立会外買付取引(ToSTNeT-3)による
+自己株式の取得結果に関するお知らせ
+記
+60,000株
+162,360,000円
+2026年12月17日
+80,000株""")
+assert r["actual_shares"] and r["actual_shares"]["value"]==60000,r
+assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==162360000,r
+print("PASS: Yashima real-PDF reading-order regression")
