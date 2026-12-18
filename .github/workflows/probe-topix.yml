@@ -1,0 +1,25 @@
+name: TOPIX free data source probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Probe Yahoo Finance and Stooq without API keys
+        run: python3 scripts/probe_topix.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: topix-free-source-probe-${{ github.run_id }}
+          path: topix_probe/
+          retention-days: 30
