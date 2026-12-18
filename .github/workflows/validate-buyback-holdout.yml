@@ -8,6 +8,8 @@ on:
       - "tests/test_buyback_parser.py"
       - "scripts/classify_buyback_disclosures.py"
       - "tests/test_buyback_event_classifier.py"
+      - "scripts/extract_buyback_events.py"
+      - "tests/test_buyback_event_extractor.py"
       - ".github/workflows/validate-buyback-holdout.yml"
   workflow_dispatch:
 
@@ -27,12 +29,14 @@ jobs:
         run: python -m pip install pymupdf
       - name: Preflight syntax and import paths
         run: |
-          python -m py_compile scripts/parse_buyback_fields.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py
+          python -m py_compile scripts/parse_buyback_fields.py scripts/classify_buyback_disclosures.py scripts/extract_buyback_events.py scripts/validate_buyback_holdout.py tests/test_buyback_parser.py tests/test_buyback_event_classifier.py tests/test_buyback_event_extractor.py
           PYTHONPATH=scripts python -c "from parse_buyback_fields import parse; print(\"PARSER_IMPORT_PREFLIGHT_PASS\")"
       - name: Run parser fixtures and existing golden tests
         run: python tests/test_parser_fixtures.py
       - name: Run event classifier tests
         run: PYTHONPATH=scripts python tests/test_buyback_event_classifier.py
+      - name: Run event-specific extraction tests
+        run: PYTHONPATH=scripts python tests/test_buyback_event_extractor.py
       - name: Fetch held-out company PDFs and parse
         run: python scripts/validate_buyback_holdout.py
       - uses: actions/upload-artifact@v4
