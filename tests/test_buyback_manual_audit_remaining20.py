@@ -1,6 +1,7 @@
 import pathlib, sys, json, re
 sys.path.insert(0,"scripts")
 from extract_buyback_events import extract_event
+from parse_buyback_fields import parse
 from classify_buyback_disclosures import classify
 from ocr_buyback_pdf import parse_cyberagent_ocr
 
@@ -31,6 +32,8 @@ check_event("1301829","tostnet_result",340000,581740000)
 check_event("1301830","tostnet_result",2698200,3003096600)
 check_event("1301631","ordinary_market_buyback",45800,71436700)
 check_event("1301633","ordinary_market_buyback",197200,54886900)
+p=parse(source("1301633"))
+assert p["cumulative_amount"] and p["cumulative_amount"]["value"]==99979800,(p["cumulative_amount"],source("1301633"))
 check_event("1301643","ordinary_market_buyback",145400,205476000)
 # This notice has two distinct periods: monthly activity and full-period acquisition result.
 # Do not pair monthly shares with cumulative amount.
@@ -40,8 +43,10 @@ assert m, "Keiwa monthly actual shares/amount section mismatch"
 m2=re.search(r"２．自己株式の取得結果.*?（2）取得した株式の総数\s*650,000 株.*?（3）株式の取得価額の総額\s*741,759,400 円",txt,re.S)
 assert m2, "Keiwa full-period result section mismatch"
 e=extract_event(title("1301648"),txt)
-assert e["actual_shares"] and e["actual_shares"]["value"]==650000,e
-assert e["actual_amount_yen"] and e["actual_amount_yen"]["value"]==741759400,e
+assert e["actual_shares"] and e["actual_shares"]["value"]==103200,e
+assert e["actual_amount_yen"] and e["actual_amount_yen"]["value"]==109075000,e
+assert e["total_shares"] and e["total_shares"]["value"]==650000,e
+assert e["total_amount_yen"] and e["total_amount_yen"]["value"]==741759400,e
 check_event("1301656","ordinary_market_buyback",4357800,5632970450)
 ocr=json.loads((ROOT/"1301656.ocr.json").read_text(encoding="utf-8"))
 ocr_fields=parse_cyberagent_ocr(ocr["text"])
