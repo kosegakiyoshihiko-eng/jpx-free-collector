@@ -1,6 +1,11 @@
 name: Build historical TDnet buyback disclosure database (chunked pilot)
 
 on:
+  push:
+    paths:
+      - "scripts/collect_tdnet_buybacks.py"
+      - "tests/test_tdnet_metadata_collector.py"
+      - ".github/workflows/collect-tdnet-buybacks.yml"
   workflow_dispatch:
     inputs:
       start_date:
@@ -35,6 +40,8 @@ jobs:
         run: |
           python -m py_compile scripts/collect_tdnet_buybacks.py
           python -c "import datetime, os; s=datetime.date.fromisoformat(os.environ['START_DATE']); e=datetime.date.fromisoformat(os.environ['END_DATE']); assert e>=s; assert (e-s).days<=92, 'Run at most a 3-month chunk'"
+      - name: Test collector schema and fail-closed behavior
+        run: python tests/test_tdnet_metadata_collector.py
       - name: Collect TDnet index metadata for selected date range
         run: python3 scripts/collect_tdnet_buybacks.py
       - uses: actions/upload-artifact@v4
