@@ -1,4 +1,4 @@
-import json, pathlib, urllib.request, urllib.parse, hashlib, time
+import json, pathlib, urllib.request, urllib.parse, hashlib, time, re
 import pymupdf
 
 OUT=pathlib.Path("buyback_pdf_probe"); OUT.mkdir(exist_ok=True)
