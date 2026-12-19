@@ -60,6 +60,20 @@ def registry_match(row, registry):
         if did and did == str(p.get("completion_disclosure_id", "")):
             return "completion", p
 
+    # If a resolution event has no third-party index ID in the source registry,
+    # an exact issuer + official resolution date match can still identify the
+    # canonical program. This is stronger than a status-period heuristic.
+    event_type = row.get("event_type", "")
+    event_date = str(row.get("publication_datetime", ""))[:10]
+    if event_type in RESOLUTION_TYPES and event_date:
+        anchored = [p for p in registry
+                    if normalize_company_code(p.get("company_code", "")) == company
+                    and str(p.get("resolution_date", ""))[:10] == event_date]
+        if len(anchored) == 1:
+            return "resolution_date_anchor", anchored[0]
+        if len(anchored) > 1:
+            return "ambiguous", anchored
+
     # Some issuers explicitly identify the governing board resolution in each
     # monthly disclosure title, which is stronger than a date-window heuristic.
     title = str(row.get("title", "") or "")
@@ -169,6 +183,30 @@ def link_programs(records, max_age_days=400, registry=None):
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
                               relation_type="program_resolution")
+                output.append(result)
+                continue
+            if match_kind == "resolution_date_anchor":
+                source_level = str(match_value.get("source_level", ""))
+                provisional = any(marker in source_level for marker in (
+                    "provisional_metadata_link_only", "actual_totals_unverified",
+                    "actual_amount_unverified", "actual_shares_unverified",
+                    "monthly_actuals_unverified", "title_metadata_candidate_only",
+                    "candidate_unverified"
+                ))
+                result.update(program_id=match_value["program_id"],
+                              link_method="verified_registry_resolution_date_match",
+                              link_confidence="low" if provisional else "high",
+                              program_link_review_required=provisional,
+                              relation_type="program_resolution")
+                output.append(result)
+                continue
+            if match_kind == "ambiguous":
+                candidates = match_value if isinstance(match_value, list) else []
+                result.update(program_id=None,
+                              candidate_program_ids=";".join(str(p.get("program_id", "")) for p in candidates),
+                              link_method="ambiguous_registry_match",
+                              link_confidence="none",
+                              program_link_review_required=True)
                 output.append(result)
                 continue
             if match_kind == "completion":
