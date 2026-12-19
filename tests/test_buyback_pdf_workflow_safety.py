@@ -1,6 +1,7 @@
 from pathlib import Path
 
 workflow = Path(".github/workflows/download-buyback-candidate-pdfs.yml").read_text(encoding="utf-8")
+downloader = Path("scripts/download_buyback_candidate_pdfs.py").read_text(encoding="utf-8")
 
 required = (
     'authorization_status:',
@@ -19,9 +20,7 @@ required = (
     'RESUME_MANIFEST="$(find resume -type f -name batch_manifest.json -print -quit)"',
     'test -f "$RESUME_BATCH_DIR/results.csv"',
     'cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/',
-    'candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs',
-    'resume ledger identity mismatch',
-)
+ )
 for item in required:
     assert item in workflow, f"workflow safety contract missing: {item}"
 
@@ -38,5 +37,8 @@ assert workflow.index('RESUME_MANIFEST="$(find resume -type f -name batch_manife
     'cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/'
 )
 assert 'default: "not_confirmed"' in workflow
+assert 'candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs' in downloader
+assert 'resume ledger identity mismatch' in downloader
+assert 'incomplete resume state' in downloader
 
 print("PASS: PDF workflow requires independent retrieval and GitHub artifact-storage approvals; batch/processing/upload failures cannot be reported as success")
