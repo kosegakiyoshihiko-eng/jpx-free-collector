@@ -6,10 +6,10 @@ with tempfile.TemporaryDirectory() as td:
  root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv"
  fields=["id","publication_datetime","company_code","company_name","title","document_url"]
  rows=[
- ["1","2022-01-01 10:00:00","12340","Issuer A","自己株式取得に係る事項の決定に関するお知らせ","u1"],
- ["2","2022-02-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u2"],
- ["3","2022-03-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u3"],
- ["4","2022-03-02 10:00:00","12340","Issuer A","ToSTNeT-3による自己株式の取得結果に関するお知らせ","u4"],
+ ["1","2022-01-01 10:00:00","12340","Issuer A Old","自己株式取得に係る事項の決定に関するお知らせ","u1"],
+ ["2","2022-02-01 10:00:00","12340","Issuer A Old","自己株式の取得状況に関するお知らせ","u2"],
+ ["3","2022-03-01 10:00:00","12340","Issuer A New","自己株式の取得状況に関するお知らせ","u3"],
+ ["4","2022-03-02 10:00:00","12340","Issuer A New","ToSTNeT-3による自己株式の取得結果に関するお知らせ","u4"],
  ["5","2022-01-01 10:00:00","56780","Issuer B","自己株式取得に係る事項の決定に関するお知らせ","u5"],
  ["6","2022-02-01 10:00:00","56780","Issuer B","自己株式の取得状況に関するお知らせ","u6"],
  ["7","2022-01-01 10:00:00","90120","Issuer C","Ｅ種優先株式（自己株式）に係る金銭対価の取得条項の行使による取得完了","u7"],
@@ -18,7 +18,7 @@ with tempfile.TemporaryDirectory() as td:
  ["10","2022-01-02 10:00:00","93630","大運","自己株取得に係る事項の決定に関するお知らせ","u10"],
  ["11","2022-01-02 10:00:00","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u11"],
  ["12","2022-01-02 10:00:00","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u12"],
- ["13","2022-02-02 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u13"]]
+ ["13","2022-02-02 10:00:00","12340","Issuer A Old","自己株式の取得状況に関するお知らせ","u13"]]
  with inp.open("w",encoding="utf-8-sig",newline="") as f:w=csv.writer(f);w.writerow(fields);w.writerows(rows)
  result=m.build_panels(inp,co,ev,mo)
  with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
@@ -40,10 +40,17 @@ with tempfile.TemporaryDirectory() as td:
  assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
  jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
  feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
+ mar=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-03")
  assert int(jan["resolution_candidate_cumulative"])==1 and int(jan["monthly_status_candidate_cumulative"])==0
  assert int(feb["monthly_status_candidate_cumulative"])==2
  assert jan["availability_timestamp"]=="2022-01-31 23:59:59"
  assert jan["source_company_codes"]=="12340" and jan["market_data_codes"]=="12340"
+ assert jan["company_name"]=="Issuer A Old"
+ assert feb["company_name"]=="Issuer A Old"
+ assert mar["company_name"]=="Issuer A New"
+ assert mar["company_name_asof_timestamp"]=="2022-03-02 10:00:00"
+ assert by_cohort["1234"]["company_name"]=="Issuer A Old"
+ assert by_cohort["1234"]["observed_company_name_variants"]=="Issuer A New;Issuer A Old"
  assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
  assert result["actual_execution_amounts_inferred"]==0
 print("PASS: every upstream candidate ID retained without title re-filtering, four alternate-title cases, no future-based cohort selection, month-end snapshots")
