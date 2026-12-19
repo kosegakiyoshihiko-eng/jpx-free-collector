@@ -1,0 +1,29 @@
+name: Buyback issuer code mapping candidate tests
+on:
+  pull_request:
+    paths:
+      - "scripts/build_buyback_issuer_mapping_candidates.py"
+      - "tests/test_buyback_issuer_mapping_candidates.py"
+      - ".github/workflows/test-buyback-issuer-mapping.yml"
+  push:
+    branches:
+      - "research/**"
+    paths:
+      - "scripts/build_buyback_issuer_mapping_candidates.py"
+      - "tests/test_buyback_issuer_mapping_candidates.py"
+      - ".github/workflows/test-buyback-issuer-mapping.yml"
+permissions:
+  contents: read
+jobs:
+  issuer-mapping:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/build_buyback_issuer_mapping_candidates.py tests/test_buyback_issuer_mapping_candidates.py
+      - name: Regression tests
+        run: python tests/test_buyback_issuer_mapping_candidates.py
