@@ -197,3 +197,22 @@ r=extract_event("自己株式の取得状況及び取得終了に関するお知
 assert r["actual_shares"] and r["actual_shares"]["value"]==78800,r
 assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==621365999,r
 print("PASS: Kikkoman monthly purchase fields")
+
+# Softcreate Holdings: market-buyback title with 買付株式数 / 買付総額 labels.
+r=extract_event("自己株式の市場買付に関するお知らせ",
+"""１．買付期間 2026年7月1日から2026年7月31日まで（約定ベース）
+２．買付株式数 92,100 株
+３．買付総額 186,548,100 円
+４．買付方法 東京証券取引所における市場買付
+（ご参考）
+１．取締役会決議内容
+取得する株式の総数 300,000 株（上限）
+株式の取得価額の総額 500,000,000 円（上限）
+２．上記決議に基づく累計
+買付株式数 140,700 株
+買付総額 268,622,200 円""")
+assert r["event_type"]=="ordinary_market_buyback" and r["execution_status"]=="actual_result_reported",r
+assert r["actual_shares"] and r["actual_shares"]["value"]==92100,r
+assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==186548100,r
+assert r["planned_shares"] is None and r["planned_amount_yen"] is None,r
+print("PASS: generic market-buyback title with 買付株式数 / 買付総額 labels")
