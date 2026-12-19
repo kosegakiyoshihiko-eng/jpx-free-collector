@@ -54,6 +54,16 @@ def extract_event(title,text):
     if "公開買付けへの応募" in title or ("応募結果" in title and "公開買付け" in title):
         out.update(event_type="shareholder_application_not_issuer_buyback",execution_status="not_issuer_buyback",review_required=False)
         return out
+    # Start notices for continuous on-market purchases are plans, not executions.
+    if ("立会市場" in title or "市場買付" in title or "市場買い付け" in title) and any(k in title for k in ["開始","開始に関する","開始のお知らせ"]):
+        sec=_section(text,["自己株式の買付けの内容","取得の内容","買付けの内容"],["（ご参考）","(ご参考)","ご参考"])
+        shares=_number_after(sec,["取得し得る株式の総数","取得しうる株式の総数","取得する株式の総数","買付けし得る株式の総数"],"shares")
+        amount=_number_after(sec,["株式の取得価額の総額","取得価額の総額","取得価格の総額"],"amount")
+        out.update(event_type="ordinary_market_buyback_announcement",execution_status="planned_only",
+                   planned_shares=shares,planned_amount_yen=amount,
+                   review_required=not bool(shares or amount))
+        out["evidence"]=[x for x in [shares,amount] if x]
+        return out
     if re.search(r"tostnet\s*-\s*3", title, re.I):
         if "結果" not in title:
             sec=_section(text,["取得の内容","取得に係る事項の内容"],["（ご参考）","(ご参考)","ご参考"])
