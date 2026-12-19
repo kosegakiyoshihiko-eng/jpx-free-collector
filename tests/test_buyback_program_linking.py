@@ -452,3 +452,31 @@ assert _monthly_key_byid["1290099"]["program_id"]=="BBP-TM-20260520"
 assert _monthly_key_byid["1290099"]["link_confidence"]=="low"
 assert _monthly_key_byid["1290099"]["program_link_review_required"] is True
 print("PASS: exact canonical-key linkage for overlapping issuer programs and source-reconciliation confidence propagation")
+
+
+# The 21-row canonical cross-company registry uses source_status (not source_level).
+# The linker must preserve evidence-quality flags from that schema as well.
+with open("data/cross_company_verified_program_registry_20261219.csv", encoding="utf-8-sig", newline="") as f:
+    _cross_registry = list(csv.DictReader(f))
+_cross_ia = next(r for r in _cross_registry if r["company_code"]=="7509")
+_cross_tm = next(r for r in _cross_registry if r["program_id"]=="BBP-TM-20260520")
+_cross_links = mod.link_programs([
+ {"disclosure_id":"IA-RES","company_code":"75090","publication_datetime":"2022-05-13T15:15:00",
+  "event_type":"buyback_resolution"},
+ {"disclosure_id":"TM-MON","company_code":"87660","publication_datetime":"2026-06-05T17:00:00",
+  "event_type":"monthly_status_candidate","canonical_program_key":"87660|2026-05-20",
+  "source_reconciliation_required":"false"},
+ {"disclosure_id":"TM-MON-HOLD","company_code":"87660","publication_datetime":"2026-11-06T11:00:00",
+  "event_type":"monthly_status_candidate","canonical_program_key":"87660|2026-05-20",
+  "source_reconciliation_required":"true"},
+], registry=_cross_registry)
+_cross_byid={r["disclosure_id"]:r for r in _cross_links}
+assert _cross_byid["IA-RES"]["program_id"]==_cross_ia["program_id"]
+assert _cross_byid["IA-RES"]["link_confidence"]=="low"
+assert _cross_byid["IA-RES"]["program_link_review_required"] is True
+assert _cross_byid["TM-MON"]["program_id"]==_cross_tm["program_id"]
+assert _cross_byid["TM-MON"]["link_confidence"]=="medium"
+assert _cross_byid["TM-MON-HOLD"]["program_id"]==_cross_tm["program_id"]
+assert _cross_byid["TM-MON-HOLD"]["link_confidence"]=="low"
+assert _cross_byid["TM-MON-HOLD"]["program_link_review_required"] is True
+print("PASS: 21-row canonical registry source_status is consumed; unverified amount and row-level reconciliation holds propagate correctly")
