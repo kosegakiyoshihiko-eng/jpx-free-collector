@@ -164,12 +164,12 @@ def link_programs(records, max_age_days=400, registry=None):
                                       link_method="explicit_reference_company_code_mismatch",
                                       link_confidence="none", program_link_review_required=True)
                     else:
-                        source_level = str(explicit_programs[0].get("source_level", "")).lower()
+                        source_level = str(explicit_programs[0].get("source_level") or explicit_programs[0].get("source_status", "")).lower()
                         provisional = (
                             str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
                             or any(marker in source_level for marker in (
                                 "provisional_metadata_link_only", "actual_totals_unverified",
-                                "actual_amount_unverified", "actual_shares_unverified",
+                                "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                                 "monthly_actuals_unverified"
                             ))
                         )
@@ -189,12 +189,12 @@ def link_programs(records, max_age_days=400, registry=None):
 
             match_kind, match_value = registry_match(row, registry) if registry else (None, None)
             if match_kind == "anchor":
-                source_level = str(match_value.get("source_level", "")).lower()
+                source_level = str(match_value.get("source_level") or match_value.get("source_status", "")).lower()
                 provisional = (
                     str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
                     or any(marker in source_level for marker in (
                         "provisional_metadata_link_only", "actual_totals_unverified",
-                        "actual_amount_unverified", "actual_shares_unverified",
+                        "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                         "monthly_actuals_unverified", "title_metadata_candidate_only",
                         "candidate_unverified"
                     ))
@@ -235,12 +235,12 @@ def link_programs(records, max_age_days=400, registry=None):
                     output.append(result)
                     continue
             if match_kind == "canonical_key":
-                source_level = str(match_value.get("source_level", "")).lower()
+                source_level = str(match_value.get("source_level") or match_value.get("source_status", "")).lower()
                 provisional = (
                     str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
                     or any(marker in source_level for marker in (
                         "provisional_metadata_link_only", "actual_totals_unverified",
-                        "actual_amount_unverified", "actual_shares_unverified",
+                        "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                         "monthly_actuals_unverified"
                     ))
                 )
@@ -259,7 +259,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
-                    "actual_amount_unverified", "actual_shares_unverified",
+                    "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                     "monthly_actuals_unverified", "title_metadata_candidate_only",
                     "candidate_unverified"
                 ))
@@ -300,7 +300,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
-                    "actual_amount_unverified", "actual_shares_unverified",
+                    "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                     "monthly_actuals_unverified", "title_metadata_candidate_only",
                     "candidate_unverified"
                 ))
@@ -333,12 +333,12 @@ def link_programs(records, max_age_days=400, registry=None):
                                   link_confidence="none", program_link_review_required=True)
                     output.append(result)
                     continue
-                source_level = str(match_value.get("source_level", "")).lower()
+                source_level = str(match_value.get("source_level") or match_value.get("source_status", "")).lower()
                 provisional = (
                     str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
                     or any(marker in source_level for marker in (
                         "provisional_metadata_link_only", "actual_totals_unverified",
-                        "actual_amount_unverified", "actual_shares_unverified",
+                        "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
                         "monthly_actuals_unverified", "title_metadata_candidate_only",
                         "candidate_unverified"
                     ))
