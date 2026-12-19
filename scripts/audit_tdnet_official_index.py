@@ -10,6 +10,7 @@ matches are diagnostics only and never silently merged.
 import argparse
 import csv
 import difflib
+import gzip
 import json
 import re
 import sys
@@ -88,7 +89,8 @@ def load_rows(path):
         if isinstance(raw, list):
             return raw
         raise ValueError(f"Unsupported JSON root type: {p}")
-    with p.open(encoding="utf-8-sig", newline="") as f:
+    opener = gzip.open if p.suffix.lower() == ".gz" else open
+    with opener(p, "rt", encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
 def canonicalize(row, source):
