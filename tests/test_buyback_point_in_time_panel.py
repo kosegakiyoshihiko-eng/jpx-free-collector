@@ -3,7 +3,7 @@ s=importlib.util.spec_from_file_location("panel","scripts/build_buyback_point_in
 assert m.normalize_code("52800")=="5280" and m.normalize_code("A1230")=="A1230"
 assert m.classify_title("自己株取得に係る事項の決定に関するお知らせ")=="resolution_candidate"
 with tempfile.TemporaryDirectory() as td:
- root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv"
+ root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv";dense=root/"monthly_dense.csv"
  fields=["id","publication_datetime","company_code","company_name","title","document_url"]
  rows=[
  ["1","2022-01-01 10:00:00","12340","Issuer A Old","自己株式取得に係る事項の決定に関するお知らせ","u1"],
@@ -20,10 +20,11 @@ with tempfile.TemporaryDirectory() as td:
  ["12","2022-01-02 10:00:00","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u12"],
  ["13","2022-02-02 10:00:00","12340","Issuer A Old","自己株式の取得状況に関するお知らせ","u13"]]
  with inp.open("w",encoding="utf-8-sig",newline="") as f:w=csv.writer(f);w.writerow(fields);w.writerows(rows)
- result=m.build_panels(inp,co,ev,mo)
+ result=m.build_panels(inp,co,ev,mo,dense_monthly_csv=dense,cutoff_month="2022-03")
  with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
  with ev.open(encoding="utf-8-sig",newline="") as f:e=list(csv.DictReader(f))
  with mo.open(encoding="utf-8-sig",newline="") as f:months=list(csv.DictReader(f))
+ with dense.open(encoding="utf-8-sig",newline="") as f:dense_months=list(csv.DictReader(f))
  assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
  assert result["candidate_universe_rows_in"]==13
  assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
@@ -56,4 +57,21 @@ with tempfile.TemporaryDirectory() as td:
  assert all(x["availability_timestamp_verification_status"]=="not_independently_verified_against_official_TDnet_history" for x in e)
  assert jan["availability_timestamp_source"]=="derived month-end from third-party index publication_datetime"
  assert result["actual_execution_amounts_inferred"]==0
-print("PASS: every upstream candidate ID retained without title re-filtering, four alternate-title cases, no future-based cohort selection, month-end snapshots")
+ # Dense panel covers every issuer-month from first observed candidate through
+ # the last complete month, including months with no disclosure as explicit zeros.
+ assert result["dense_monthly_cutoff"]=="2022-03"
+ assert result["dense_issuer_month_rows"]==24
+ dense_keys=[(x["company_code"],x["snapshot_month"]) for x in dense_months]
+ assert len(dense_keys)==len(set(dense_keys))==24
+ b_mar=next(x for x in dense_months if x["company_code"]=="5678" and x["snapshot_month"]=="2022-03")
+ assert b_mar["has_candidate_disclosure_month"]=="false"
+ assert b_mar["candidate_event_count_month"]=="0"
+ assert b_mar["candidate_event_count_cumulative"]=="2"
+ assert b_mar["monthly_status_candidate_monthly"]=="0"
+ assert b_mar["monthly_status_candidate_cumulative"]=="1"
+ assert b_mar["available_at"]=="2022-03-31 23:59:59"
+ assert b_mar["month_complete"]=="true"
+ # An event after the cutoff month is excluded from the dense panel.
+ assert all(x["snapshot_month"]<="2022-03" for x in dense_months)
+ assert all(x["company_name_asof_timestamp"]=="" or x["company_name_asof_timestamp"]<=x["available_at"] for x in dense_months)
+print("PASS: every upstream candidate ID retained, source-time name history, sparse and dense month-end panels, explicit zero-event months, completed-month cutoff")
