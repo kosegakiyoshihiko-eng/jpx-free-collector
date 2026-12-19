@@ -96,6 +96,8 @@ def collect(start,end):
             if len(daily)%10==0: write_checkpoint(rows,daily,errors)
             time.sleep(DELAY)
         day+=dt.timedelta(days=1)
+    # Flush the final partial batch so daily_audit/progress cover the requested end date.
+    write_checkpoint(rows,daily,errors)
     by_id={};conflicts=[]
     for row in rows:
         old=by_id.get(row["id"])

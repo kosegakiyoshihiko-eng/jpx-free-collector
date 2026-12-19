@@ -43,6 +43,8 @@ jobs:
         run: python tests/test_tdnet_metadata_collector.py
       - name: Test full-history retry and integrity safeguards
         run: python tests/test_tdnet_full_history.py
+      - name: Test final checkpoint completeness
+        run: python tests/test_tdnet_final_checkpoint.py
       - name: Collect TDnet index metadata for selected date range
         run: python3 scripts/collect_tdnet_buybacks.py
       - uses: actions/upload-artifact@v4
