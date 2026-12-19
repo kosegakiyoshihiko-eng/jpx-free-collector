@@ -130,6 +130,20 @@
     "events_with_canonical_program_id": 39,
     "unlinked_event_crosswalk_rows": 19,
     "backtest_allowed_programs": 0,
-    "coverage_note": "The 21 source-reviewed program groups are a curated subset, not an exhaustive mapping of all 4,342 resolution candidates in the full PIT universe. The full-universe candidate-program linkage has not yet been built."
+    "coverage_note": "The 21 source-reviewed program groups are a curated subset, not an exhaustive mapping of all 4,342 resolution candidates. The local-only candidate master contains 4,322 title-metadata-only programs plus all 21 canonical registry programs; one canonical program has no candidate-index anchor and is retained as registry-only. Title-only anchors remain low-confidence/review-required.",
+    "candidate_resolution_events": 4342,
+    "candidate_program_master_rows": 4343,
+    "event_link_candidate_rows": 44096,
+    "canonical_registry_programs_matched_to_event_index": 20,
+    "canonical_registry_programs_without_candidate_event": 1,
+    "title_metadata_only_candidate_programs": 4322,
+    "program_linkage_status": "LOCAL_ONLY_EXECUTED_AND_INDEPENDENTLY_KEY_CHECKED",
+    "row_level_linkage_outputs_uploaded": false,
+    "linkage_methodology": "Exact canonical resolution/completion ID; exact issuer + official resolution date when unique; explicit resolution date in status title; unique non-overlapping verified period; otherwise active-resolution heuristic low-confidence or ambiguous fail-closed. Registry period matches do not override newer overlapping active candidate resolutions.",
+    "outputs_local_only": [
+      "program_event_link_candidates.csv",
+      "program_candidate_master.csv",
+      "program_linkage_summary.json"
+    ]
   }
 }
