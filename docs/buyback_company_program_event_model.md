@@ -118,26 +118,14 @@ The full-universe QA artifact records title-only classification and explicitly l
 
 ## Known official-index coverage gap found by legacy-ledger crosswalk
 
-The existing 31-row Drive disclosure-event ledger was cross-checked against the 390,289-row all-disclosure index and the 28,912-row candidate CSV:
-- 29/31 event-ledger rows match the candidate CSV;
-- one row is a preferred-share redemption (E-class preferred shares) present in the all-disclosure index but intentionally outside the common-share buyback candidate universe;
-- one issuer-side common-share buyback completion disclosure for Daiseki Environmental Solution (17120) is absent from the third-party all-disclosure index.
+A crosswalk of the existing 31-row Drive event ledger against the all-disclosure metadata and 28,912-row candidate set identified one manually reviewed official issuer disclosure that is not present in the third-party index. A separate preferred-share redemption event is present in the all-disclosure metadata but is correctly outside the common-share buyback candidate set.
 
-The missing Daiseki document was opened directly from the official JPX disclosure URL:
-`https://www2.jpx.co.jp/disc/17120/140120240607524142.pdf`
-The official PDF states a 2024-06-07 publication date and identifies the 2024-05-22 board resolution. It reports the period execution of 30,000 shares / JPY 29,931,100, cumulative execution of 40,000 shares / JPY 39,825,400, and authorized limits of 40,000 shares / JPY 46,000,000. The corresponding resolution disclosure is present in the metadata as ID `1013280`; the existing canonical program is `BBP-DAISEKI-S-20240522`.
+The missing official source was opened and its document date, issuer, resolution linkage, and execution values were checked. The exact document identifier and extracted values are retained in a private Google Drive QA report, not duplicated in this public repository or its generated artifacts. The official PDF exposes a date but not a publication time in its body; no synthetic time or third-party disclosure ID is assigned. Its PDF SHA-256 has not been computed in the current runtime.
 
-This is a confirmed example of a missing index record despite the successful 1,231-day collection and zero API error days. It demonstrates that internal collection consistency does not prove third-party index completeness.
+The known gap is maintained as a separate supplemental record in the private research ledger. It is not silently inserted into the 28,912-row metadata candidate CSV or the timestamped PIT panels. Until the official availability timestamp and PDF hash are verified, it remains excluded from PIT and alpha.
 
-A separate file `data/buyback_supplemental_disclosures.csv` now preserves the official PDF event without changing the 28,912-row candidate CSV:
-- supplemental key: `SUPP-JPX-17120-20240607-140120240607524142`;
-- no fabricated TDnet disclosure ID;
-- publication date retained as date-only; publication time remains blank;
-- official PDF SHA-256 remains uncomputed in the current runtime;
-- canonical program link is documented, but the event is excluded from timestamped PIT and alpha until exact availability time and PDF hash are verified.
-
-The full-universe workflow copies this supplement into the output artifact, checks that its resolution anchor exists, and records it as a known index-coverage gap. G1 is therefore **not yet closed**: the 28,912 metadata candidates are internally reconciled, but the source index is not proven exhaustive.
-
+This confirms that zero API error days and internal metadata consistency do not prove that the third-party index is exhaustive. G1 remains open pending broader official-source completeness checks.
+ 
 ## Entity model
 
 ### Company
