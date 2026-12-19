@@ -28,14 +28,18 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
  events=[];ids=Counter()
  with pathlib.Path(input_csv).open(encoding="utf-8-sig",newline="") as f:
   for row in csv.DictReader(f):
-   did=str(row.get("id","")).strip();published=str(row.get("publication_datetime","")).strip();code=normalize_code(row.get("company_code",""))
-   if not did or not published or not code:raise ValueError(f"Candidate row missing id/publication_datetime/company_code: {row}")
+   did=str(row.get("id","")).strip();published=str(row.get("publication_datetime","")).strip()
+   source_code=str(row.get("company_code","")).strip()
+   code=normalize_code(source_code)
+   market_code=(source_code if len(source_code)==5 and source_code.endswith("0") and source_code[:4].isdigit()
+                else code+"0" if len(code)==4 and code.isdigit() else source_code)
+   if not did or not published or not code or not source_code:raise ValueError(f"Candidate row missing id/publication_datetime/company_code: {row}")
    title=row.get("title","")
    # The input is the authoritative, already-screened candidate universe.
    # Never re-filter candidate IDs by title here: upstream rules and manual
    # overrides are the source of membership; title classification is metadata.
    et=classify_title(title)
-   rec={"disclosure_id":did,"publication_datetime":published,"availability_timestamp":published,"event_date":published[:10],"event_month":published[:7],"company_code":code,"company_name":row.get("company_name",""),"title":row.get("title",""),"event_type":et,"document_url":row.get("document_url",""),"source_asof_rule":"Usable only at/after publication_datetime","classification_status":"title_metadata_screen_only_not_pdf_verified"}
+   rec={"disclosure_id":did,"publication_datetime":published,"availability_timestamp":published,"event_date":published[:10],"event_month":published[:7],"company_code":code,"source_company_code":source_code,"market_data_code":market_code,"company_name":row.get("company_name",""),"title":row.get("title",""),"event_type":et,"document_url":row.get("document_url",""),"source_asof_rule":"Usable only at/after publication_datetime","classification_status":"title_metadata_screen_only_not_pdf_verified"}
    events.append(rec);ids[did]+=1;g=issuers[code];g["names"][rec["company_name"]]+=1;g["rows"].append(rec)
    if not g["first"] or published<g["first"]:g["first"]=published
    if not g["last"] or published>g["last"]:g["last"]=published
@@ -46,14 +50,18 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
  cohort=[]
  for code,g in sorted(issuers.items()):
   cnt=Counter(x["event_type"] for x in g["rows"])
-  cohort.append({"company_code":code,"company_name":g["names"].most_common(1)[0][0],"disclosure_count_full_history":len(g["rows"]),"resolution_count_full_history":cnt["resolution_candidate"],"monthly_status_count_full_history":cnt["monthly_status_candidate"],"tostnet_count_full_history":cnt["tostnet_announcement"]+cnt["tostnet_result"],"first_date":g["first"],"last_date":g["last"],"cohort_rule":"all_issuers_in_candidate_input_no_future_based_selection","cohort_usage":"descriptive_only_not_for_historical_backtest_selection","classification_status":"title_metadata_screen_only_not_pdf_verified"})
+  cohort.append({"company_code":code,"source_company_codes":";".join(sorted({x["source_company_code"] for x in g["rows"]})),"market_data_codes":";".join(sorted({x["market_data_code"] for x in g["rows"]})),"company_name":g["names"].most_common(1)[0][0],"disclosure_count_full_history":len(g["rows"]),"resolution_count_full_history":cnt["resolution_candidate"],"monthly_status_count_full_history":cnt["monthly_status_candidate"],"tostnet_count_full_history":cnt["tostnet_announcement"]+cnt["tostnet_result"],"first_date":g["first"],"last_date":g["last"],"cohort_rule":"all_issuers_in_candidate_input_no_future_based_selection","cohort_usage":"descriptive_only_not_for_historical_backtest_selection","classification_status":"title_metadata_screen_only_not_pdf_verified"})
  # Issuer-month snapshots become available at month-end and only accumulate prior published events.
- month_counts=defaultdict(Counter);names={}
- for x in events:month_counts[(x["company_code"],x["event_month"])][x["event_type"]]+=1;names[x["company_code"]]=x["company_name"]
+ month_counts=defaultdict(Counter);names={};month_source_codes=defaultdict(set);month_market_codes=defaultdict(set)
+ for x in events:
+  key=(x["company_code"],x["event_month"])
+  month_counts[key][x["event_type"]]+=1;names[x["company_code"]]=x["company_name"]
+  month_source_codes[key].add(x["source_company_code"]);month_market_codes[key].add(x["market_data_code"])
  monthly=[];running=defaultdict(Counter)
  for code,month in sorted(month_counts):
   running[code].update(month_counts[(code,month)]);year,mon=map(int,month.split("-"));last=calendar.monthrange(year,mon)[1]
-  rec={"company_code":code,"company_name":names[code],"event_month":month,"availability_timestamp":f"{year:04d}-{mon:02d}-{last:02d} 23:59:59","snapshot_rule":"counts_only_disclosures_published_on_or_before_month_end"}
+  key=(code,month)
+  rec={"company_code":code,"source_company_codes":";".join(sorted(month_source_codes[key])),"market_data_codes":";".join(sorted(month_market_codes[key])),"company_name":names[code],"event_month":month,"availability_timestamp":f"{year:04d}-{mon:02d}-{last:02d} 23:59:59","snapshot_rule":"counts_only_disclosures_published_on_or_before_month_end"}
   for et in EVENT_TYPES:rec[et+"_monthly"]=month_counts[(code,month)][et];rec[et+"_cumulative"]=running[code][et]
   monthly.append(rec)
  def write(path,rows):
