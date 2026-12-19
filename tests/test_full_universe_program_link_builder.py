@@ -25,7 +25,11 @@ registry=[
  {"program_id":"P-CANON","company_code":"1234","company_name":"A社",
   "resolution_disclosure_id":"R1","completion_disclosure_id":"C1",
   "resolution_date":"2026-01-01","period_start":"2026-01-02","period_end":"2026-03-31",
-  "source_level":"issuer_pdf_verified","pitr_ready":"false","price_join_ready":"false","backtest_allowed":"false"}
+  "source_level":"issuer_pdf_verified","pitr_ready":"false","price_join_ready":"false","backtest_allowed":"false"},
+ {"program_id":"P-NO-EVENT","company_code":"5678","company_name":"B社",
+  "resolution_disclosure_id":"","completion_disclosure_id":"",
+  "resolution_date":"2026-04-01","period_start":"2026-04-02","period_end":"2026-12-31",
+  "source_level":"issuer_pdf_verified_no_buyback_execution","pitr_ready":"false","price_join_ready":"false","backtest_allowed":"false"}
 ]
 with tempfile.TemporaryDirectory() as td:
  out=Path(td)
@@ -39,8 +43,11 @@ with tempfile.TemporaryDirectory() as td:
  assert summary["unique_disclosure_ids"]==6
  assert summary["duplicate_disclosure_ids"]==0
  assert summary["resolution_candidate_event_rows"]==2
- assert summary["program_candidate_master_rows"]==2
+ assert summary["program_candidate_master_rows"]==3
  assert summary["canonical_registry_programs_matched"]==1
+ assert summary["canonical_registry_programs_total"]==2
+ assert summary["canonical_registry_programs_without_candidate_event"]==1
+ assert summary["registry_only_program_rows"]==1
  assert summary["title_metadata_only_program_candidates"]==1
  assert summary["linked_event_rows"]==5
  assert summary["unlinked_event_rows"]==1
@@ -61,6 +68,8 @@ with tempfile.TemporaryDirectory() as td:
  assert pby["P-CANON"]["canonical_registry_match"]=="true"
  candidate=[r for r in programs if r["canonical_registry_match"]=="false"]
  assert len(candidate)==1 and candidate[0]["source_level"]=="title_metadata_candidate_only"
+ assert pby["P-NO-EVENT"]["resolution_link_method"]=="canonical_registry_only_no_candidate_event"
+ assert pby["P-NO-EVENT"]["program_link_review_required"] is True
  assert all(r["backtest_allowed"]=="false" for r in programs)
 
  # Duplicate event IDs fail closed before any output is accepted.
