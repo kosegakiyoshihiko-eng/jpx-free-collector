@@ -7,6 +7,8 @@ on:
       - "tests/test_buyback_program_linking.py"
       - "scripts/enrich_buyback_monthly_metadata.py"
       - "tests/test_buyback_monthly_metadata_enrichment.py"
+      - "scripts/probe_buyback_monthly_tdnet_index.py"
+      - "tests/test_buyback_monthly_tdnet_index_probe.py"
       - ".github/workflows/test-buyback-program-linking.yml"
   push:
     branches:
@@ -16,6 +18,8 @@ on:
       - "tests/test_buyback_program_linking.py"
       - "scripts/enrich_buyback_monthly_metadata.py"
       - "tests/test_buyback_monthly_metadata_enrichment.py"
+      - "scripts/probe_buyback_monthly_tdnet_index.py"
+      - "tests/test_buyback_monthly_tdnet_index_probe.py"
       - ".github/workflows/test-buyback-program-linking.yml"
 
 permissions:
@@ -36,3 +40,8 @@ jobs:
         run: python tests/test_buyback_program_linking.py
       - name: Test exact-ID monthly metadata enrichment
         run: python tests/test_buyback_monthly_metadata_enrichment.py
+      - name: Compile and test public TDnet exact-ID probe
+        run: python -m py_compile scripts/probe_buyback_monthly_tdnet_index.py tests/test_buyback_monthly_tdnet_index_probe.py && python tests/test_buyback_monthly_tdnet_index_probe.py
+      - name: Live probe of Tokyo Marine monthly disclosure IDs
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[live-tdnet-probe]')
+        run: python scripts/probe_buyback_monthly_tdnet_index.py --limit 1000
