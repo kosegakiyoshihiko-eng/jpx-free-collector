@@ -1,0 +1,32 @@
+name: J-Quants TDnet files downloader tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/download_buyback_jquants_tdnet_files.py"
+      - "tests/test_buyback_jquants_tdnet_files.py"
+      - ".github/workflows/test-buyback-jquants-tdnet-files.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/download_buyback_jquants_tdnet_files.py"
+      - "tests/test_buyback_jquants_tdnet_files.py"
+      - ".github/workflows/test-buyback-jquants-tdnet-files.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  jquants-tdnet-files-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/download_buyback_jquants_tdnet_files.py tests/test_buyback_jquants_tdnet_files.py
+      - name: Run official TDnet files API contract tests
+        run: python tests/test_buyback_jquants_tdnet_files.py
