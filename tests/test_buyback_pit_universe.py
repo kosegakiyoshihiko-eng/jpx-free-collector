@@ -36,8 +36,8 @@ with tempfile.TemporaryDirectory() as td:
     mo=td/"monthly.csv"
     result=mod.build(inp,ev,el,mo,"2026-11")
     assert result["companies_with_self_share_titles"]==8
-    assert result["eligible_companies_ever_in_input"]==2
-    assert result["eligible_companies_asof_cutoff_month_end"]==2
+    assert result["eligible_companies_ever_in_input"]==3
+    assert result["eligible_companies_asof_cutoff_month_end"]==3
     assert result["event_rows"]==15
     assert result["event_ids_unique"] is True
 
@@ -48,7 +48,7 @@ with tempfile.TemporaryDirectory() as td:
     assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
     assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
     assert "22220" not in by
-    assert "44440" not in by
+    assert by["44440"]["eligibility_trigger_disclosure_id"]=="d3"
 
     with ev.open(encoding="utf-8-sig",newline="") as f:
         events=list(csv.DictReader(f))
