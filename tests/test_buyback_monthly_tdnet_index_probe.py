@@ -77,3 +77,5 @@ assert byid["1290099"]["source_reconciliation_required"]=="true"
 assert byid["1244565"]["source_program_id"]=="BBP-TM-20260323-8766"
 assert set(link_summary["canonical_program_ids"])=={"BBP-TM-20260323","BBP-TM-20260520"}
 print("PASS: exact-ID monthly metadata links to two canonical programs; row-level reconciliation hold remains low confidence")
+
+# Live CI probe re-run marker: 2026-12-20.
