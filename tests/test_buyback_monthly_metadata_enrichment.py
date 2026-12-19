@@ -22,6 +22,7 @@ monthly=[
   "canonical_program_key":"87660|2026-05-20","source_reconciliation_required":"true"},
  {"source_disclosure_id":"1234567","company_code":"99990"},
  {"source_disclosure_id":"7654321","company_code":"87660"},
+ {"source_disclosure_id":"888888","company_code":"7509","resolution_date":"2022-05-13"},
 ]
 metadata=[
  {"id":"1244565","company_code":"87660","publication_datetime":"2026-05-08 11:00:00",
@@ -40,7 +41,7 @@ metadata=[
 out,summary=mod.enrich(monthly,metadata)
 byid={r["source_disclosure_id"]:r for r in out}
 assert len(out)==len(monthly)
-assert summary["monthly_source_rows"]==6
+assert summary["monthly_source_rows"]==7
 assert summary["duplicate_metadata_disclosure_id_groups"]==1
 
 # Exact ID + normalized issuer-code match fills only missing metadata.
@@ -71,6 +72,11 @@ assert c["continuity_status_v3"]=="PASS"
 assert byid["1234567"]["metadata_enrichment_status"]=="HOLD_COMPANY_CODE_MISMATCH"
 assert byid["9999999"]["metadata_enrichment_status"]=="HOLD_DISCLOSURE_ID_NOT_FOUND_IN_INDEX"
 assert byid["7654321"]["metadata_enrichment_status"]=="HOLD_DUPLICATE_DISCLOSURE_ID_IN_INDEX"
+
+# If the monthly ledger lacks a canonical key, derive it only from explicit
+# source company code + resolution_date, then let the canonical registry validate it.
+assert byid["888888"]["canonical_program_key"]=="75090|2022-05-13"
+assert byid["888888"]["canonical_program_key_validation"]=="DERIVED_FROM_EXPLICIT_SOURCE_CODE_AND_RESOLUTION_DATE"
 
 # The script never manufactures an official timestamp or assigns a program ID.
 assert all(r.get("program_id","")=="" for r in out)
