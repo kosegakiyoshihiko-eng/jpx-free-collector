@@ -1,4 +1,5 @@
 import csv
+import gzip
 import hashlib
 import importlib.util
 import json
@@ -80,6 +81,11 @@ with tempfile.TemporaryDirectory() as td:
     json_path=root/"official.json"
     json_path.write_text(json.dumps({"data":official},ensure_ascii=False),encoding="utf-8")
     assert len(mod.load_rows(json_path))==6
+
+    gzip_path=root/"official.csv.gz"
+    with gzip.open(gzip_path,"wt",encoding="utf-8-sig",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=list(official[0]));w.writeheader();w.writerows(official)
+    assert len(mod.load_rows(gzip_path))==6
 
     # Source files remain unchanged.
     official_path=root/"official.csv"
