@@ -6,15 +6,19 @@ events=[
  {"disclosure_id":"e1","program_id":"p1","company_code":"12340","publication_datetime":"2026-06-08 15:30:00","period_actual_amount_yen":"100000000","amount_verified":"true"},
  {"disclosure_id":"e2","program_id":"p2","company_code":"12340","publication_datetime":"2026-06-08 15:30:00","period_actual_amount_yen":"999999999","amount_verified":"false"},
  {"disclosure_id":"e3","program_id":"p3","company_code":"12340","publication_datetime":"2026-06-08 15:30:00","period_actual_amount_yen":"","cumulative_actual_amount_yen":"500000000","amount_verified":"true"},
+ {"disclosure_id":"e4","program_id":"p4","company_code":"5678","market_data_code":"56780","publication_datetime":"2026-06-08 15:30:00","period_actual_amount_yen":"100000000","amount_verified":"true"},
 ]
 prices=[
  {"company_code":"12340","date":"2026-06-05","open":"100","close":"102","volume":"1000"},
  {"company_code":"12340","date":"2026-06-08","open":"102","close":"105","volume":"1200"},
  {"company_code":"12340","date":"2026-06-09","open":"106","close":"108","volume":"1500"},
+ {"company_code":"5678","date":"2026-06-05","open":"100","close":"102","volume":"1000"},
+ {"company_code":"5678","date":"2026-06-09","open":"106","close":"108","volume":"1500"},
 ]
 valuations=[
  {"company_code":"12340","date":"2026-06-05","market_cap_million_yen":"100000"},
  {"company_code":"12340","date":"2026-06-08","market_cap_million_yen":"200000"},
+ {"company_code":"5678","date":"2026-06-05","market_cap_million_yen":"100000"},
 ]
 out=mod.build_join(events,prices,valuations)
 assert out[0]["status"]=="joined"
@@ -24,6 +28,10 @@ assert abs(out[0]["buyback_amount_to_market_cap"]-0.001)<1e-12
 assert out[0]["entry_date"]=="2026-06-09"  # never same-day execution
 assert out[1]["status"]=="excluded_amount_unverified"
 assert out[2]["status"]=="excluded_incremental_amount_missing"  # cumulative total not reused
+assert out[3]["status"]=="joined"
+assert out[3]["company_code"]=="5678" and out[3]["market_data_code"]=="56780"
+assert out[3]["market_cap_asof_date"]=="2026-06-05"
+assert out[3]["entry_date"]=="2026-06-09"  # 4-digit source code normalized to 5-digit market key
 
 # Duplicate price keys must fail closed.
 try:
