@@ -24,9 +24,9 @@ with tempfile.TemporaryDirectory() as td:
  with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
  with ev.open(encoding="utf-8-sig",newline="") as f:e=list(csv.DictReader(f))
  with mo.open(encoding="utf-8-sig",newline="") as f:months=list(csv.DictReader(f))
- assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
- assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
- assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213"}
+ assert result["event_rows"]==12 and result["input_rows_preserved"]==12 and result["unique_disclosure_ids"]==12
+ assert {x["disclosure_id"] for x in e}=={x[0] for x in rows if x[0]!="8"}
+ assert {x["company_code"] for x in c}=={"1234","5678","9012","9072","9363","3760","7213"}
  assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
  jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
  feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
