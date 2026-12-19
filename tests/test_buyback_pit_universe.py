@@ -14,6 +14,9 @@ rows=[
  ["c1","2026-01-05 15:00:00","33330","C社","自己株式の取得に係る事項の決定に関するお知らせ","u6"],
  ["c2","2026-02-02 15:00:00","33330","C社","ToSTNeT-3による自己株式の買付けに関するお知らせ","u7"],
  ["c3","2026-02-03 15:00:00","33330","C社","ToSTNeT-3による自己株式の取得結果に関するお知らせ","u8"],
+ ["d1","2026-01-10 15:00:00","44440","D社","自己株式の取得に係る事項の決定に関するお知らせ","u9"],
+ ["d2","2026-02-10 15:00:00","44440","D社","自己株式の取得状況に関するお知らせ","u10"],
+ ["d3","2026-04-10 15:00:00","44440","D社","自己株式の取得状況に関するお知らせ","u11"],
 ]
 with tempfile.TemporaryDirectory() as td:
  td=Path(td); inp=td/"input.csv"
@@ -31,6 +34,8 @@ with tempfile.TemporaryDirectory() as td:
  assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
  assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
  assert "22220" not in by
+ assert "44440" not in by
+ assert result["event_rows"]==8
  with ev.open(encoding="utf-8-sig",newline="") as f: events=list(csv.DictReader(f))
  a=[r for r in events if r["company_code"]=="11110"]
  assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]

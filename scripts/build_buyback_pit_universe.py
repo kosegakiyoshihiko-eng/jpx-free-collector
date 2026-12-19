@@ -53,6 +53,9 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             code = (row.get("company_code", "") or "").strip()
             if not code: continue
             row["_dt"] = parse_dt(row.get("publication_datetime", ""))
+            # Hard cutoff: exclude every disclosure published after the requested as-of month.
+            if row["_dt"] > month_end(cutoff_month):
+                continue
             row["_event_type"] = classify(title)
             by_code[code].append(row)
 
