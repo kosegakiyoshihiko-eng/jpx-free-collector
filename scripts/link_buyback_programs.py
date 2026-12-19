@@ -288,6 +288,9 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "completion":
+                for active_program in active:
+                    if str(active_program.get("program_id", "")) == str(match_value.get("program_id", "")):
+                        active_program["closed"] = True
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_completion_reference",
                               link_confidence="high", program_link_review_required=False,
                               relation_type="program_status_or_execution", program_closure_signal=True)
