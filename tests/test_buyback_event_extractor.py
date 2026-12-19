@@ -138,7 +138,7 @@ assert r["execution_status"]=="planned_only" and r["review_required"] is True,r
 print("PASS: incomplete planned disclosure is flagged for review")
 
 
-// On-market purchase commencement is a plan, not an executed amount.
+# On-market purchase commencement is a plan, not an executed amount.
 r=extract_event("立会市場における取引による自己株式の買付けの開始に関するお知らせ",
 """１．自己株式の買付けの内容
 （１）取得対象株式の種類 当社普通株式
