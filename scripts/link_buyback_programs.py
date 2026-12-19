@@ -14,12 +14,11 @@ from collections import defaultdict
 
 RESOLUTION_TYPES = {
     "buyback_resolution", "buyback_resolution_or_announcement",
-    "ordinary_market_buyback_announcement", "tostnet_announcement",
-    "issuer_tender_offer_announcement",
+    "ordinary_market_buyback_announcement", "issuer_tender_offer_announcement",
 }
 STATUS_TYPES = {
     "ordinary_market_buyback", "market_buyback_status_or_result",
-    "tostnet_result", "issuer_tender_offer_result",
+    "tostnet_announcement", "tostnet_result", "issuer_tender_offer_result",
     "ordinary_market_buyback_status",
 }
 NON_PROGRAM_TYPES = {

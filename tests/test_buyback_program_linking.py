@@ -21,6 +21,18 @@ assert byid["M3"]["program_id"] == byid["R2"]["program_id"]
 assert byid["M1"]["link_confidence"] == "low" and byid["M1"]["program_link_review_required"] is True
 assert byid["C1"]["program_closure_signal"] is True
 
+# ToSTNeT announcement/result are transaction legs under the active issuer program,
+# not separate resolution anchors.
+tost = mod.link_programs([
+ {"disclosure_id":"R1","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"T1","company_code":"75090","publication_datetime":"2022-06-06T16:30:00","event_type":"tostnet_announcement"},
+ {"disclosure_id":"T2","company_code":"75090","publication_datetime":"2022-06-07T10:00:00","event_type":"tostnet_result"},
+ {"disclosure_id":"M1","company_code":"75090","publication_datetime":"2022-07-04T10:00:00","event_type":"market_buyback_status_or_result"},
+])
+tost_byid={r["disclosure_id"]:r for r in tost}
+assert tost_byid["R1"]["program_id"] == tost_byid["T1"]["program_id"] == tost_byid["T2"]["program_id"] == tost_byid["M1"]["program_id"]
+assert tost_byid["T1"]["relation_type"] == "program_status_or_execution"
+
 # Same issuer, overlapping decisions: status must be ambiguous, never guessed.
 overlap = mod.link_programs([
  {"disclosure_id":"R1","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
