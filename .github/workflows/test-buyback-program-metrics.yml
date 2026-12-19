@@ -49,6 +49,8 @@ jobs:
           assert float(march['amount_utilization_pct_calc']) > 99.99
           assert float(may['amount_utilization_pct_calc']) == 100.0
           assert float(may['share_utilization_pct_calc']) < 20.0
+          assert may['metric_review_required']=='True'
+          assert may['source_reconciliation_required']=='True'
           ia=[r for r in rows if r['company_code']=='7509']
           assert len(ia)==1 and ia[0]['actuals_verified']=='False'
           assert ia[0]['amount_utilization_pct_calc']==''

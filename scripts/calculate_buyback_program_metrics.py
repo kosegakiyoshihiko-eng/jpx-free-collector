@@ -33,6 +33,7 @@ def calculate(row):
     start = row.get("period_start") or ""
     source_level = str(row.get("source_level", ""))
     unknown_markers = ("actuals_unverified", "provisional_metadata_link_only")
+    source_reconciliation_required = "source_reconciliation_required" in source_level
     shares_verified = bool(actual_shares is not None and "actual_shares_unverified" not in source_level
                            and "provisional_metadata_link_only" not in source_level)
     amount_verified = bool(actual_amount is not None and "actual_amount_unverified" not in source_level
@@ -42,6 +43,7 @@ def calculate(row):
 
     out = dict(row)
     out["actuals_verified"] = actuals_verified
+    out["source_reconciliation_required"] = source_reconciliation_required
     out["shares_verified"] = shares_verified
     out["amount_verified"] = amount_verified
     out["share_utilization_pct_calc"] = None
@@ -71,7 +73,7 @@ def calculate(row):
                 out["average_actual_amount_per_month_yen"] = round(actual_amount / months, 2)
             if shares_verified:
                 out["average_actual_shares_per_month"] = round(actual_shares / months, 2)
-        out["metric_review_required"] = bool(not actuals_verified or out["share_limit_exceeded"] or out["amount_limit_exceeded"])
+        out["metric_review_required"] = bool(not actuals_verified or source_reconciliation_required or out["share_limit_exceeded"] or out["amount_limit_exceeded"])
     return out
 
 

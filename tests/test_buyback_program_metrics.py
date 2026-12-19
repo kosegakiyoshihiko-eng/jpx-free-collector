@@ -49,3 +49,12 @@ assert share_only["average_actual_amount_per_month_yen"] is None
 assert share_only["actuals_verified"] is False and share_only["metric_review_required"] is True
 
 print("PASS: utilization, independent field verification, unknown handling, over-limit flags, planned/actual separation")
+
+# Source reconciliation issues do not erase a disclosed actual, but keep the
+# derived metric under review until the cross-source difference is explained.
+recon=mod.calculate({**base,"source_level":"issuer TDnet completion notice; source_reconciliation_required: EDINET 10/31 report differs"})
+assert recon["actuals_verified"] is True
+assert recon["amount_utilization_pct_calc"]==99.9988
+assert recon["source_reconciliation_required"] is True
+assert recon["metric_review_required"] is True
+print("PASS: source reconciliation flag preserves disclosed actuals and requires review")
