@@ -368,3 +368,27 @@ assert provisional_date["program_id"]=="PDATE3"
 assert provisional_date["link_confidence"]=="low"
 assert provisional_date["program_link_review_required"] is True
 print("PASS: exact issuer/date registry anchors, ambiguity fail-closed, and provisional source-level confidence")
+
+
+# A registry period match cannot override a newer overlapping title-only
+# resolution anchor. Without an explicit decision-date reference, the status is ambiguous.
+overlap_registry = [
+ {"program_id":"P-OLD","company_code":"1234","resolution_disclosure_id":"R-OLD",
+  "resolution_date":"2026-01-01","period_start":"2026-01-02","period_end":"2026-12-31",
+  "source_level":"issuer_pdf_verified"}
+]
+overlap_links = mod.link_programs([
+ {"disclosure_id":"R-OLD","company_code":"12340","publication_datetime":"2026-01-01T15:30:00",
+  "event_type":"resolution_candidate","title":"自己株式取得に係る事項の決定に関するお知らせ"},
+ {"disclosure_id":"R-NEW","company_code":"12340","publication_datetime":"2026-08-01T15:30:00",
+  "event_type":"resolution_candidate","title":"自己株式取得に係る事項の決定に関するお知らせ"},
+ {"disclosure_id":"M-OVERLAP","company_code":"12340","publication_datetime":"2026-09-01T15:30:00",
+  "event_type":"monthly_status_candidate","title":"自己株式の取得状況に関するお知らせ"},
+], registry=overlap_registry)
+overlap_byid={r["disclosure_id"]:r for r in overlap_links}
+assert overlap_byid["R-OLD"]["program_id"]=="P-OLD"
+assert overlap_byid["R-NEW"]["link_confidence"]=="low"
+assert overlap_byid["M-OVERLAP"]["program_id"] is None
+assert overlap_byid["M-OVERLAP"]["link_method"]=="ambiguous_registry_period_vs_active_resolution"
+assert overlap_byid["M-OVERLAP"]["program_link_review_required"] is True
+print("PASS: active overlapping title-only resolution prevents stale registry-period auto-link")
