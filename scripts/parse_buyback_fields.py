@@ -14,13 +14,17 @@ def amount_yen(value,unit):
 def find_value(section,labels,kind):
     t=normalize(section)
     number=r"([0-9][0-9,]*)\s*(万株|千株|株)" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
+    matches=[]
     for label in labels:
         labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
         m=re.search(labelpat+r".{0,120}?"+number,t)
         if m:
-            value=float(m.group(1).replace(",",""))*({"株":1,"千株":1000,"万株":10000}[m.group(2)]) if kind=="shares" else amount_yen(m.group(1),m.group(2))
-            return {"value":value,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
-    return None
+            matches.append((m.start(),-len(label),label,m))
+    if not matches:
+        return None
+    _,_,label,m=min(matches,key=lambda x:(x[0],x[1]))
+    value=float(m.group(1).replace(",",""))*({"株":1,"千株":1000,"万株":10000}[m.group(2)]) if kind=="shares" else amount_yen(m.group(1),m.group(2))
+    return {"value":value,"raw":m.group(0),"label":label,"evidence":t[max(0,m.start()-100):min(len(t),m.end()+100)]}
 
 def find_semantic_blocks(text):
     lines=text.splitlines()

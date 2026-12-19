@@ -9,17 +9,21 @@ def norm(s):
 def _number_after(text, labels, kind):
     t=norm(text)
     num=r"([0-9][0-9,]*)\s*(万株|千株|株)" if kind=="shares" else r"([0-9][0-9,]*(?:\.[0-9]+)?)\s*(億円|百万円|千円|万円|円)"
+    matches=[]
     for label in labels:
         labelpat=r"\s*".join(re.escape(ch) for ch in unicodedata.normalize("NFKC",label))
         m=re.search(labelpat+r"[^0-9]{0,80}"+num,t)
         if m:
-            value=float(m.group(1).replace(",",""))
-            if kind=="shares":
-                value*= {"株":1,"千株":1000,"万株":10000}[m.group(2)]
-            else:
-                value*= {"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[m.group(2)]
-            return {"value":value,"raw":m.group(0),"label":label}
-    return None
+            matches.append((m.start(),-len(label),label,m))
+    if not matches:
+        return None
+    _,_,label,m=min(matches,key=lambda x:(x[0],x[1]))
+    value=float(m.group(1).replace(",",""))
+    if kind=="shares":
+        value*= {"株":1,"千株":1000,"万株":10000}[m.group(2)]
+    else:
+        value*= {"円":1,"千円":1000,"万円":10000,"百万円":1000000,"億円":100000000}[m.group(2)]
+    return {"value":value,"raw":m.group(0),"label":label}
 
 def _section(text, start_labels, stop_labels):
     lines=text.splitlines()
