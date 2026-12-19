@@ -1,0 +1,32 @@
+name: Buyback program-event integrity regression
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_buyback_program_event_integrity.py"
+      - "tests/test_buyback_program_event_integrity.py"
+      - ".github/workflows/test-buyback-program-event-integrity.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_buyback_program_event_integrity.py"
+      - "tests/test_buyback_program_event_integrity.py"
+      - ".github/workflows/test-buyback-program-event-integrity.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  program-event-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile integrity auditor and regression test
+        run: python -m py_compile scripts/audit_buyback_program_event_integrity.py tests/test_buyback_program_event_integrity.py
+      - name: Run canonical ID, alias, monthly and future-information regressions
+        run: python tests/test_buyback_program_event_integrity.py
