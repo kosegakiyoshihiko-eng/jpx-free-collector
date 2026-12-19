@@ -121,19 +121,75 @@ def fetch_index(code="8766", limit=1000, timeout=30):
                    "unwrapped_item_shape": sorted(items[0].keys()) if items and isinstance(items[0], dict) else []}
 
 
+def link_monthly_rows(rows, registry_rows):
+    """Link only exact-ID/issuer-matched rows through the canonical registry."""
+    from link_buyback_programs import link_programs
+
+    inputs = []
+    for row in rows:
+        if row.get("status") != "EXACT_ID_AND_ISSUER_MATCH":
+            continue
+        inputs.append({
+            "disclosure_id": row["source_disclosure_id"],
+            "company_code": row["api_company_code"],
+            "publication_datetime": row["publication_datetime"],
+            "event_type": "monthly_status_candidate",
+            "title": row["title"],
+            "canonical_program_key": row["canonical_program_key"],
+            "source_reconciliation_required": row.get("source_reconciliation_required", "false"),
+            "source_program_id": row.get("source_program_id", ""),
+        })
+    linked = link_programs(inputs, registry=registry_rows)
+    by_id = {r.get("disclosure_id", ""): r for r in linked}
+    enriched = []
+    for row in rows:
+        item = dict(row)
+        linked_row = by_id.get(row.get("source_disclosure_id", ""))
+        if linked_row:
+            item.update({
+                "canonical_program_id": linked_row.get("program_id", ""),
+                "program_link_method": linked_row.get("link_method", ""),
+                "program_link_confidence": linked_row.get("link_confidence", ""),
+                "program_link_review_required": linked_row.get("program_link_review_required", True),
+            })
+        else:
+            item.update({
+                "canonical_program_id": "",
+                "program_link_method": "NOT_LINKED_METADATA_NOT_EXACT",
+                "program_link_confidence": "none",
+                "program_link_review_required": True,
+            })
+        enriched.append(item)
+    counts = defaultdict(int)
+    for row in enriched:
+        counts[str(row.get("program_link_confidence", "none"))] += 1
+    return enriched, {
+        "program_linked_rows": sum(bool(r.get("canonical_program_id")) for r in enriched),
+        "program_link_confidence_counts": dict(counts),
+        "canonical_program_ids": sorted({r["canonical_program_id"] for r in enriched if r["canonical_program_id"]}),
+        "program_link_methods": dict((m, sum(r.get("program_link_method") == m for r in enriched))
+                                     for m in sorted({r.get("program_link_method", "") for r in enriched})),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--monthly-ledger", default="data/tokyo_marine_2026_monthly_buyback_actuals_normalized.csv")
     ap.add_argument("--limit", type=int, default=1000)
     ap.add_argument("--timeout", type=int, default=30)
+    ap.add_argument("--registry", default="data/cross_company_verified_program_registry_20261219.csv")
     args = ap.parse_args()
     with Path(args.monthly_ledger).open(encoding="utf-8-sig", newline="") as f:
         monthly = list(csv.DictReader(f))
+    registry_rows = read_csv(args.registry)
     metadata, source = fetch_index(limit=args.limit, timeout=args.timeout)
     rows, summary = reconcile(monthly, metadata)
+    linked_rows, link_summary = link_monthly_rows(rows, registry_rows)
+    summary.update(link_summary)
     summary["index_source"] = source
-    print(json.dumps({"summary": summary, "matched_rows": rows}, ensure_ascii=False, indent=2))
-    if summary["hold_rows"]:
+    summary["canonical_registry_rows"] = len(registry_rows)
+    print(json.dumps({"summary": summary, "matched_rows": linked_rows}, ensure_ascii=False, indent=2))
+    if summary["hold_rows"] or summary["program_linked_rows"] != len(monthly):
         raise SystemExit(2)
 
 
