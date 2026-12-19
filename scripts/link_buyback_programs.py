@@ -373,7 +373,13 @@ def link_programs(records, max_age_days=400, registry=None):
                     result["overlapping_active_programs"] = [p["program_id"] for p in overlap]
                     result["program_link_review_required"] = True
                     result["link_confidence"] = "low"
-                active.append({"program_id": pid, "resolution_date": row.get("publication_datetime", ""),
+                try:
+                    from datetime import datetime
+                    active_date = datetime.fromisoformat(row["publication_datetime"])
+                except Exception:
+                    active_date = None
+                active.append({"program_id": pid, "date": active_date,
+                               "resolution_date": row.get("publication_datetime", ""),
                                "resolution_id": rid, "closed": False})
                 output.append(result)
                 continue
