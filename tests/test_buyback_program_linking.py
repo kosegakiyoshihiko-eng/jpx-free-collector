@@ -192,6 +192,7 @@ assert "actual_amount_unverified" in _ia["source_level"]
 assert _ia["limit_shares"]=="20000" and _ia["limit_amount_yen"]=="80000000"
 assert _ia["period_start"]=="2022-05-16" and _ia["period_end"]=="2022-09-30"
 assert _ia["actual_shares"]=="19400" and _ia["actual_amount_yen"]==""
+assert "actual_amount_unverified" in _ia["source_level"]
 print("PASS: IA registry preserves verified terms and leaves actual totals blank")
 
 assert _ia["actual_asof"]=="2022-09-30"
