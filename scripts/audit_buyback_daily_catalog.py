@@ -35,6 +35,11 @@ META_HINTS = (
     "exchange", "market", "unit", "quality", "status", "observed", "retrieved",
     "available", "asof", "hash", "sha", "version", "raw"
 )
+IDENTIFIER_COLS = {
+    "instrument_id", "series_id", "security_id", "asset_id", "listing_id",
+    "instrument_key", "series_key", "security_key", "ticker_id", "symbol_id",
+    "provider_instrument_id", "provider_series_id"
+}
 
 def norm_name(value):
     return re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
@@ -111,6 +116,7 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
             nmap = {norm_name(n): n for n in names}
             code_cols = [nmap[k] for k in nmap if k in CODE_COLS]
             date_cols = [nmap[k] for k in nmap if k in DATE_COLS]
+            identifier_cols = [nmap[k] for k in nmap if k in IDENTIFIER_COLS]
             price_cols = [n for n in names if norm_name(n) in PRICE_COLS]
             meta_cols = [n for n in names if any(h in norm_name(n) for h in META_HINTS)]
             schema.append({
@@ -118,12 +124,33 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
                 "columns": names,
                 "candidate_code_columns": code_cols,
                 "candidate_date_columns": date_cols,
+                "candidate_identifier_columns": identifier_cols,
                 "price_columns": price_cols,
                 "metadata_like_columns": meta_cols
             })
             for cc in code_cols:
                 for dc in date_cols:
                     pairs.append((table, cc, dc, price_cols))
+
+        # Discover possible internal-ID -> code master joins from schema only.
+        # No join is executed automatically because effective-date semantics vary.
+        daily_schemas = [x for x in schema if x["candidate_date_columns"] and x["price_columns"]]
+        master_schemas = [x for x in schema if x["candidate_code_columns"]]
+        identifier_join_candidates = []
+        for daily in daily_schemas:
+            for master in master_schemas:
+                shared_ids = sorted(set(daily["candidate_identifier_columns"]) &
+                                    set(master["candidate_identifier_columns"]))
+                for daily_id in shared_ids:
+                    identifier_join_candidates.append({
+                        "daily_table": daily["table"],
+                        "daily_identifier_column": daily_id,
+                        "daily_date_columns": daily["candidate_date_columns"],
+                        "master_table": master["table"],
+                        "master_identifier_column": daily_id,
+                        "master_code_columns": master["candidate_code_columns"],
+                        "decision": "SCHEMA_CANDIDATE_ONLY_REQUIRES_EFFECTIVE_DATE_AND_UNIQUENESS_AUDIT"
+                    })
 
         aliases_by_code = {code: code_aliases(code) for code in candidate_codes}
         alias_to_codes = defaultdict(set)
@@ -241,6 +268,7 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
             "candidate_codes_without_direct_price_data_or_unresolved": len(candidate_codes) - matched,
             "candidate_codes_with_ambiguous_aliases": sum(x["status"] == "AMBIGUOUS_CODE_ALIAS_REVIEW" for x in per_code),
             "candidate_codes_with_multiple_series_or_tables": sum(x["status"] == "MULTIPLE_TABLES_OR_STORED_ALIASES_REVIEW" for x in per_code),
+            "potential_internal_id_master_join_pairs": len(identifier_join_candidates),
             "interpretation_limits": [
                 "No OHLCV price values were read into output or printed.",
                 "The database was opened with mode=ro and PRAGMA query_only=ON; no schema, row, index, WAL checkpoint, or database file was modified.",
@@ -256,7 +284,11 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )
         (out / "buyback_daily_catalog_schema.json").write_text(
-            json.dumps({"tables": schema, "direct_code_date_pairs": table_results}, ensure_ascii=False, indent=2),
+            json.dumps({
+                "tables": schema,
+                "direct_code_date_pairs": table_results,
+                "potential_internal_id_master_join_pairs": identifier_join_candidates
+            }, ensure_ascii=False, indent=2),
             encoding="utf-8"
         )
         with (out / "buyback_daily_catalog_per_code.csv").open("w", encoding="utf-8-sig", newline="") as f:
