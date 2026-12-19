@@ -56,6 +56,23 @@ def enrich(monthly_rows, metadata_rows):
         row["metadata_source_disclosure_id"] = source_id
         row["metadata_match_count"] = len(matches)
 
+        # A canonical key may be derived only from source-ledger issuer code
+        # and source-ledger resolution date; the downstream registry must still
+        # confirm that exact key exists. Never derive it from title/date heuristics.
+        source_resolution_date = first(source, ("resolution_date", "board_resolution_date"))
+        existing_key = first(source, ("canonical_program_key",))
+        if existing_key:
+            expected_key = f"{norm_code(source_code)}|{source_resolution_date[:10]}" if source_code and source_resolution_date else ""
+            if expected_key and existing_key != expected_key:
+                row["canonical_program_key_validation"] = "HOLD_SOURCE_KEY_MISMATCH"
+            else:
+                row["canonical_program_key_validation"] = "SOURCE_KEY_PRESERVED"
+        elif source_code and source_resolution_date:
+            row["canonical_program_key"] = f"{norm_code(source_code)}|{source_resolution_date[:10]}"
+            row["canonical_program_key_validation"] = "DERIVED_FROM_EXPLICIT_SOURCE_CODE_AND_RESOLUTION_DATE"
+        else:
+            row["canonical_program_key_validation"] = "HOLD_MISSING_SOURCE_CODE_OR_RESOLUTION_DATE"
+
         if not source_id:
             status = "HOLD_MISSING_SOURCE_DISCLOSURE_ID"
             match = None
