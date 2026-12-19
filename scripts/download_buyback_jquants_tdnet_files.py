@@ -128,6 +128,11 @@ def load_candidate_rows(candidate_csv: Path):
         raise ValueError("every candidate must have a valid 14-digit official DiscNo")
     if any(not x for x in third_ids) or len(third_ids) != len(set(third_ids)):
         raise ValueError("third-party IDs must be non-empty and unique")
+    for row in rows:
+        if str(row.get("disc_status", "")).strip().lower() not in {"new", "revision", "delete"}:
+            raise ValueError("official DiscStatus must be new, revision or delete")
+        if str(row.get("is_buyback_title", "")).strip().lower() not in {"true", "false", "1", "0", "yes", "no"}:
+            raise ValueError("is_buyback_title must be an explicit boolean value")
     if len(disc_nos) != len(set(disc_nos)):
         raise ValueError("official DiscNo values must be unique; ambiguous crosswalk is not downloadable")
     if any(str(r.get("match_rule", "")) != "UNIQUE_EXACT_CODE_DATE_TITLE" for r in rows):
@@ -143,6 +148,8 @@ def load_resume_ledger(output_dir: Path, candidate_sha: str, candidate_rows: lis
     if not manifest_path.is_file() or not ledger_path.is_file():
         raise ValueError("incomplete J-Quants resume state: manifest and results.csv required")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("source_method") != "JQUANTS_V2_TD_FILES" or manifest.get("schema_version") != "1.1":
+        raise ValueError("resume manifest source/schema mismatch")
     if manifest.get("candidate_csv_sha256") != candidate_sha:
         raise ValueError("candidate CSV SHA-256 mismatch; refusing to reuse J-Quants PDF cache")
     if manifest.get("candidate_rows_total") != len(candidate_rows):
@@ -183,6 +190,8 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
         )
     if not api_key:
         raise PermissionError("JQUANTS_API_KEY environment variable is required")
+    if max_retries < 1 or timeout < 1 or delay_seconds < 0:
+        raise ValueError("max_retries/timeout must be positive and delay_seconds non-negative")
     rows = load_candidate_rows(candidate_csv)
     if not (0 <= start_index < end_index <= len(rows)):
         raise ValueError(f"invalid half-open range [{start_index}, {end_index}) for {len(rows)} candidates")
@@ -288,10 +297,11 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
 
     counts = dict(Counter(r["status"] for r in results))
     manifest = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "source_method": "JQUANTS_V2_TD_FILES",
         "api_endpoint": API_ENDPOINT,
         "document_type": "g",
+        "file_url_ttl_seconds": 900,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_csv": Path(candidate_csv).name,
         "candidate_csv_sha256": candidate_sha,
