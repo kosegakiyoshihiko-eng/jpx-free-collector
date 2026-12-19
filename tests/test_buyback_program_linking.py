@@ -135,3 +135,24 @@ assert code_byid["R1"]["program_id"]=="Y1"
 assert code_byid["M1"]["program_id"]=="Y1"
 assert code_byid["X1"]["program_id"] is None and code_byid["X1"]["link_method"]=="unlinked"
 print("PASS: 4-digit/5-digit code normalization and status-only period matching")
+
+# A program with verified resolution terms/period but unverified monthly actuals remains low-confidence.
+ia_registry = [
+ {"program_id":"IA1","company_code":"7509","resolution_disclosure_id":"853003",
+  "completion_disclosure_id":"881712","period_start":"2022-05-16","period_end":"2022-09-30",
+  "source_level":"issuer resolution page + EDINET annual report; actual_totals_unverified"},
+]
+ia_linked = mod.link_programs([
+ {"disclosure_id":"853003","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"859603","company_code":"75090","publication_datetime":"2022-06-02T10:00:00","event_type":"market_buyback_status_or_result"},
+ {"disclosure_id":"860071","company_code":"75090","publication_datetime":"2022-06-06T16:30:00","event_type":"tostnet_announcement"},
+ {"disclosure_id":"860100","company_code":"75090","publication_datetime":"2022-06-07T10:00:00","event_type":"tostnet_result"},
+ {"disclosure_id":"881712","company_code":"75090","publication_datetime":"2022-10-03T10:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け取得状況及び取得終了に関するお知らせ"},
+], registry=ia_registry)
+ia_byid={r["disclosure_id"]:r for r in ia_linked}
+assert ia_byid["853003"]["program_id"]=="IA1"
+for did in ["859603","860071","860100"]:
+    assert ia_byid[did]["program_id"]=="IA1"
+    assert ia_byid[did]["link_confidence"]=="low" and ia_byid[did]["program_link_review_required"] is True
+assert ia_byid["881712"]["program_id"]=="IA1" and ia_byid["881712"]["program_closure_signal"] is True
+print("PASS: IA Group verified terms with unverified monthly actuals remain review-required")
