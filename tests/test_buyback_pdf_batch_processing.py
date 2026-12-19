@@ -109,4 +109,53 @@ with tempfile.TemporaryDirectory() as td:
     assert processing_summary["module_sha256"]["ocr_engine"]
     assert by_id["1004"]["event_admission_state"] == "PDF_NOT_ACQUIRED"
 
-print("PASS: text extraction, OCR fallback, planned/actual separation, SHA-256, failed-download review queue")
+    # Duplicate result IDs and IDs that collapse to the same text filename
+    # must fail before the processor creates/overwrites text outputs.
+    def write_result_ledger(folder, ledger_rows):
+        folder.mkdir(parents=True, exist_ok=True)
+        with (folder/"results.csv").open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=fields)
+            w.writeheader()
+            w.writerows(ledger_rows)
+
+    duplicate_batch = root / "duplicate-results"
+    duplicate_rows = [dict(rows[0]), dict(rows[0])]
+    write_result_ledger(duplicate_batch, duplicate_rows)
+    try:
+        mod.process_batch(duplicate_batch)
+    except ValueError as exc:
+        assert "disclosure IDs must be non-empty and unique" in str(exc)
+    else:
+        raise AssertionError("duplicate result rows must fail closed")
+    assert not (duplicate_batch/"text").exists()
+
+    collision_batch = root / "collision-results"
+    collision_rows = [dict(rows[0]), dict(rows[1])]
+    collision_rows[0]["disclosure_id"] = "A/B"
+    collision_rows[1]["disclosure_id"] = "A_B"
+    write_result_ledger(collision_batch, collision_rows)
+    try:
+        mod.process_batch(collision_batch)
+    except ValueError as exc:
+        assert "collide after text filename sanitization" in str(exc)
+    else:
+        raise AssertionError("sanitized text filename collision must fail closed")
+    assert not (collision_batch/"text").exists()
+
+    # A crafted results.csv must not let the processor read a PDF outside
+    # its batch root through ../ traversal or a symlink-resolved path.
+    traversal_batch = root / "traversal"
+    outside_pdf = root / "outside.pdf"
+    outside_pdf.write_bytes((pdf_dir/"1.pdf").read_bytes())
+    traversal_row = dict(rows[0])
+    traversal_row["pdf_path"] = "../outside.pdf"
+    traversal_row["pdf_sha256"] = digest(outside_pdf)
+    write_result_ledger(traversal_batch, [traversal_row])
+    traversal_summary = mod.process_batch(traversal_batch)
+    assert traversal_summary["processing_failure_rows"] == 1
+    with (traversal_batch/"parsed_events.csv").open(encoding="utf-8-sig", newline="") as f:
+        traversal_result = next(csv.DictReader(f))
+    assert traversal_result["processing_status"] == "processing_error"
+    assert "escapes the batch directory" in traversal_result["review_reason"]
+
+print("PASS: text extraction, OCR fallback, provenance, planned/actual separation, SHA-256, duplicate/collision/path-traversal guards")
