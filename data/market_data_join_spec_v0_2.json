@@ -1,60 +1,82 @@
 {
   "dataset_id": "IRCS-BUYBACK-MARKET-DATA-JOIN-01",
-  "version": "0.2",
-  "status": "data_join_specified_market_data_acquisition_not_started",
-  "cutoff": "2026-11-30",
+  "version": "0.3",
+  "status": "point_in_time_universe_corrected_market_data_access_gated",
+  "as_of": "2026-11-30",
   "universe": {
-    "issuer_codes": 1623,
-    "selection": "title-only screen: at least one resolution candidate and either at least two monthly status titles or at least two ToSTNeT title events"
+    "all_issuers_with_self_share_title_as_of_cutoff": 3074,
+    "disclosure_events_as_of_cutoff": 44092,
+    "unique_disclosure_ids": 44092,
+    "dynamically_eligible_issuers_as_of_cutoff": 1609,
+    "dynamically_eligible_events_at_or_after_eligibility": 27410,
+    "pre_eligibility_events_excluded_from_signal_use": 16682,
+    "additional_issuers_eligible_only_after_cutoff_by_2026_12_19": 14,
+    "eligibility_rule": "At each actual publication timestamp: resolution_candidate >= 1 AND (monthly_status_candidate >= 2 OR combined ToSTNeT announcement/result >= 2).",
+    "selection_method": "Sequential event-time eligibility. No issuer is retroactively eligible before the timestamp at which the rule first becomes true.",
+    "caveat": "All event classifications are title-metadata screens only. They are not PDF-confirmed buyback events or verified actual execution amounts."
   },
-  "event_panel": {
-    "events_as_of_2026_11_30": 34347,
-    "unique_disclosure_ids": 34347,
-    "event_types": "title-level candidates; not PDF-confirmed execution events"
+  "correction_to_previous_panel": {
+    "prior_final_cohort_issuer_count": 1623,
+    "prior_cutoff_panel_event_count": 34347,
+    "issue": "The prior 1,623-company list was defined using disclosures observed through 2026-12-19 and then applied to earlier periods. This introduces future-conditioned sample selection if used as a historical backtest universe.",
+    "replacement": "Use the full historical event set and the dynamic eligibility_start_timestamp; only use signals after that timestamp. For a strict 2026-11-30 cutoff, use 1,609 eligible issuers, not 1,623."
   },
   "market_data_source": {
-    "preferred": "J-Quants API v2",
+    "preferred": "J-Quants API v2 Bulk CSV",
     "endpoints": {
-      "daily_prices": "/v2/equities/bars/daily",
-      "daily_valuation_and_market_cap": "/v2/equities/valuation",
-      "historical_master": "/v2/equities/master",
-      "topix": "/v2/indices/bars/daily/topix"
+      "daily_prices": "/equities/bars/daily",
+      "valuation_market_cap": "/equities/valuation",
+      "historical_master": "/equities/master",
+      "topix": "/indices/bars/daily/topix"
     },
-    "notes": [
-      "J-Quants current docs describe daily adjusted and unadjusted OHLC data.",
-      "Valuation endpoint provides daily market cap; use MktCap excluding treasury shares, not any OHLC-side market cap definition.",
-      "Historical master supports point-in-time listed universe including delisted names when querying dates they were listed, but code/name/merger lineage must be derived from date snapshots.",
-      "Valuation docs state company disclosure figures are generally reflected from next business day but do not expose exact availability timestamp or historical API vintages; preserve acquisition snapshots and publication-date rules."
+    "bulk_endpoints": [
+      "/bulk/list",
+      "/bulk/get"
     ],
-    "plan_history_days": {
-      "Free": "2 years with 12-week delay",
-      "Light": "5 years",
-      "Standard": "10 years",
-      "Premium": "20 years"
-    }
+    "download_format": "gzip-compressed CSV",
+    "bulk_constraints": [
+      "Signed download URLs expire after five minutes and are single-use.",
+      "Bulk files may be overwritten after corrections; pre-correction versions are not supplied.",
+      "Bulk list/get requests count toward rate limits.",
+      "Archive local retrieval timestamp, key, LastModified, size, and SHA-256 for each file."
+    ],
+    "market_cap_definition": "Use valuation MktCap in million yen, calculated with shares excluding treasury stock. Do not mix with any OHLC-side market-cap field based on shares including treasury stock.",
+    "daily_price_fields": "Preserve raw O/H/L/C/Vo/Va and AdjFactor/AdjO/AdjH/AdjL/AdjC/AdjVo. Adjusted history may be recalculated retroactively after corporate actions; use raw fields for contemporaneous execution-price comparisons and adjusted series only for properly normalized return calculations.",
+    "historical_master_limitations": "Historical daily snapshots can retrieve delisted issuers for dates when they were listed. The API does not provide listing/delisting dates or predecessor/successor company lineage; derive date snapshots and maintain separate code/name/merger lineage.",
+    "valuation_availability": "Financial disclosure values are generally reflected from the next business day. Exact per-record availability timestamps and historical API vintages are not provided; use conservative next-business-day availability and archive retrieval vintages."
   },
-  "pit_rules": [
-    "Event features use the actual public disclosure timestamp; a signal after market close is first executable next trading session.",
-    "Month-end aggregates become usable only after calendar month end; exclude incomplete current month.",
-    "J-Quants valuation financial disclosure content is generally reflected from next business day; use next-business-day conservative availability and archive each downloaded vintage because API does not provide exact availability timestamp or corrected historical vintages.",
-    "Use historical master snapshot for each date, not current universe; keep delisted names where available.",
-    "Use adjusted prices for total return and raw prices for execution price comparison.",
-    "Use valuation endpoint MktCap excluding treasury shares consistently; do not mix with OHLC-side market cap based on shares including treasury stock.",
-    "Normalize split basis for buyback shares, market price and market cap; retain raw values and adjustment factor.",
-    "Preserve code changes, mergers, delistings, suspensions and name changes as separate lineage events.",
-    "Title-screened events are candidates, not confirmed actual buyback execution; only PDF/EDINET-confirmed actuals feed execution amount features."
-  ],
-  "features": [
-    "confirmed_actual_buyback_yen / prior-close-market-cap",
-    "monthly_actual_execution_yen / elapsed_trading_days",
-    "1m/3m execution pace acceleration",
-    "share_cap_utilization",
-    "amount_cap_utilization",
-    "average_buyback_price / contemporaneous_market_price",
-    "buyback purpose class"
-  ],
-  "backtest": {
-    "entry": "next session open or VWAP after public timestamp; sensitivity to next-day close",
+  "plan_gate": {
+    "required_start_date": "2022-01-01",
+    "reason": "Buyback event panel starts 2022-04-01; allow approximately 60 trading days of pre-event price/market-cap history.",
+    "as_of_date": "2026-12-19",
+    "free": "Two years with 12-week delay; insufficient for the full research period.",
+    "light": "Five years; appears sufficient for the 2022-01 warm-up through 2026-11 cutoff if acquired before the rolling history window advances. This is a project-specific assessment, not a replacement for CP022.",
+    "standard": "Ten years; required for the separate IRCS historical price reconstruction beginning in 2018-10 (CP022), not automatically required for this buyback project.",
+    "premium": "Twenty years; no current evidence that it is needed for this project.",
+    "prices_jpy_tax_included_monthly": {
+      "free": 0,
+      "light": 1650,
+      "standard": 3300,
+      "premium": 16500
+    },
+    "account_plan_status": "unknown_in_current_chat",
+    "contract_or_payment_performed": false
+  },
+  "data_rights_gate": {
+    "status": "written_confirmation_required_before_external_ai_processing_or_sharing",
+    "prior_ircs_report": "IRCS-JP-SESSION-PULSE-01 and IRCS-JQUANTS-REMOTE-MCP evaluation note the personal-use limitation, deletion after cancellation, and uncertainty around processed data and external AI services.",
+    "rule": "Do not route J-Quants raw data or derived row-level data through J-Quants Remote MCP into ChatGPT/Work Cloud, and do not upload data files to GitHub/Drive/ChatGPT, until JPXI confirms in writing what local processing, derived aggregates, external AI analysis, and retention are permitted.",
+    "safer_candidate_path": "Local PC-only API/CLI processing, with API key in environment variables and raw data stored only in a user-controlled local folder. This is a candidate architecture, not a confirmed legal interpretation.",
+    "current_chat_connection": "No J-Quants API/MCP action or authenticated connection is exposed in this ChatGPT session; no credentials were requested or handled."
+  },
+  "backtest_protocol": {
+    "event_time": "Actual public disclosure timestamp; a signal after market close is first executable next trading session.",
+    "monthly_panel": "Month-end snapshot only after the last calendar day; exclude incomplete months.",
+    "entry_sensitivity": [
+      "next session open",
+      "next session VWAP if independently available",
+      "next session close"
+    ],
     "horizons_trading_days": [
       21,
       63,
@@ -62,7 +84,7 @@
       252,
       378
     ],
-    "benchmark": "TOPIX total return if available; otherwise clearly label price-return proxy",
+    "benchmark": "TOPIX total-return index if a permitted, validated series is available; otherwise label price-return proxy and separately account for dividends.",
     "controls": [
       "industry",
       "market_cap",
@@ -73,13 +95,20 @@
       "earnings_revision",
       "market_regime"
     ],
-    "validation": "rolling/expanding time split; train-only normalization; no random split",
-    "costs": "fees, spread, slippage, turnover, ADV participation/capacity",
-    "multiple_testing": "pre-register primary hypotheses; record every variant; correct p-values"
+    "validation": "Expanding/rolling time-series split; train-only standardization; no random split; no future-conditioned universe membership.",
+    "costs": "Fees, spread, slippage, turnover, ADV participation and capacity.",
+    "multiple_testing": "Pre-register primary hypotheses, record every tested variant, and correct p-values."
+  },
+  "outputs": {
+    "event_panel": "buyback_point_in_time_event_panel_asof_20261130.csv",
+    "eligibility_registry": "buyback_dynamic_eligibility_registry_asof_20261130.csv",
+    "monthly_panel": "buyback_company_monthly_panel_dynamic_asof_20261130.csv"
   },
   "blockers": [
-    "No J-Quants API credentials or J-Quants MCP action is exposed in this ChatGPT session; data acquisition not run.",
-    "1,623-company cohort is title-screened and needs historical master reconciliation before claiming survivorship-free coverage.",
-    "No verified buyback actual amounts for the full universe; execution features must be sparse/unknown rather than imputed."
+    "No J-Quants credentials or authenticated connector available in this chat.",
+    "Current subscription plan is unknown.",
+    "Written JPXI confirmation is required before external AI processing or retention of derived data.",
+    "No market-data acquisition has been run.",
+    "PDF-grounded event classification and confirmed actual execution amounts remain sparse."
   ]
 }
