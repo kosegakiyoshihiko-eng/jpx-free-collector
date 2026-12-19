@@ -24,6 +24,10 @@ rows=[
  ["1020511","2024-06-27 15:40:00","93630","大運","自己株取得に係る事項の決定に関するお知らせ","u13"],
  ["1086452","2025-04-23 15:30:00","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u14"],
  ["1253935","2026-05-19 15:30:00","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u15"],
+ ["ry1","2024-05-10 13:00:00","83990","琉球銀行","自己株式（普通株式）取得にかかる事項の決定に関するお知らせ","u16"],
+ ["ry2","2024-05-24 13:00:00","83990","琉球銀行","自己株式（普通株式）の取得状況及び取得終了に関するお知らせ","u17"],
+ ["ry3","2025-05-13 13:00:00","83990","琉球銀行","自己株式（普通株式）取得にかかる事項の決定に関するお知らせ","u18"],
+ ["ry4","2025-05-30 13:00:00","83990","琉球銀行","自己株式（普通株式）の取得状況及び取得終了に関するお知らせ","u19"],
 ]
 with tempfile.TemporaryDirectory() as td:
     td=Path(td)
@@ -36,10 +40,10 @@ with tempfile.TemporaryDirectory() as td:
     el=td/"elig.csv"
     mo=td/"monthly.csv"
     result=mod.build(inp,ev,el,mo,"2026-11")
-    assert result["companies_with_self_share_titles"]==9
-    assert result["eligible_companies_ever_in_input"]==3
-    assert result["eligible_companies_asof_cutoff_month_end"]==3
-    assert result["event_rows"]==16
+    assert result["companies_with_self_share_titles"]==10
+    assert result["eligible_companies_ever_in_input"]==4
+    assert result["eligible_companies_asof_cutoff_month_end"]==4
+    assert result["event_rows"]==20
     assert result["event_ids_unique"] is True
     assert result["normalized_company_code_collisions"]["1111"] == ["1111", "11110"]
 
@@ -59,6 +63,16 @@ with tempfile.TemporaryDirectory() as td:
         events=list(csv.DictReader(f))
     assert {r["id"] for r in events if r["id"] in {"947992","1020511","1086452","1253935"}} == {"947992","1020511","1086452","1253935"}
     assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"947992","1020511","1086452","1253935"})
+    # Hiragana かかる is a real issuer resolution phrase; it must not be
+    # downgraded to other_buyback_related_review.
+    ry={r["id"]:r for r in events if r["id"] in {"ry1","ry2","ry3","ry4"}}
+    assert ry["ry1"]["event_type"]=="resolution_candidate"
+    assert ry["ry3"]["event_type"]=="resolution_candidate"
+    assert ry["ry2"]["event_type"]=="monthly_status_candidate"
+    assert ry["ry4"]["event_type"]=="monthly_status_candidate"
+    assert [ry[x]["research_eligible_at_event"] for x in ["ry1","ry2","ry3","ry4"]]==["False","False","False","True"]
+    assert ry["ry4"]["eligibility_trigger_disclosure_id"]=="ry4"
+    assert ry["ry4"]["eligibility_start_timestamp"]=="2025-05-30 13:00:00"
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
     a1=next(r for r in events if r["id"]=="a1")
