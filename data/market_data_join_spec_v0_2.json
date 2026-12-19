@@ -124,13 +124,13 @@
   "program_registry": {
     "canonical_program_master_rows": 21,
     "source_reviewed_economic_program_groups": 21,
-    "event_crosswalk_rows": 58,
-    "event_crosswalk_candidate_index_matches": 56,
+    "event_crosswalk_rows": 69,
+    "event_crosswalk_candidate_index_matches": 67,
     "event_crosswalk_non_candidate_or_known_gap_rows": 2,
     "events_with_canonical_program_id": 39,
     "unlinked_event_crosswalk_rows": 19,
     "backtest_allowed_programs": 0,
-    "coverage_note": "The 21 source-reviewed program groups are a curated subset, not an exhaustive mapping of all 4,342 resolution candidates. The local-only candidate master contains 4,322 title-metadata-only programs plus all 21 canonical registry programs; one canonical program has no candidate-index anchor and is retained as registry-only. Title-only anchors remain low-confidence/review-required.",
+    "coverage_note": "The 21 source-reviewed program groups are a curated subset, not an exhaustive mapping of all 4,342 resolution candidates. The local-only candidate master contains 4,322 title-metadata-only programs plus all 21 canonical registry programs; one canonical program has no candidate-index anchor and is retained as registry-only. Event Crosswalk now has 69 unique IDs (67 candidate-index matches, one non-candidate, one known index gap) and includes all 11 Monthly Sources IDs. Two monthly source rows remain amount/source reconciliation holds. Title-only anchors remain low-confidence/review-required.",
     "candidate_resolution_events": 4342,
     "candidate_program_master_rows": 4343,
     "event_link_candidate_rows": 44096,
@@ -150,6 +150,9 @@
       "documented_completion_legs": 3,
       "heuristic_review_required_new_rows": 17,
       "total_new_rows": 27
-    }
+    },
+    "monthly_source_rows": 11,
+    "monthly_source_ids_in_event_crosswalk": 11,
+    "monthly_source_reconciliation_required_rows": 2
   }
 }
