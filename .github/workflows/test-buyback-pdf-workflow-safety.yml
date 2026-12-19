@@ -1,0 +1,30 @@
+name: Buyback PDF workflow safety contract tests
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/download-buyback-candidate-pdfs.yml"
+      - "tests/test_buyback_pdf_workflow_safety.py"
+      - ".github/workflows/test-buyback-pdf-workflow-safety.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - ".github/workflows/download-buyback-candidate-pdfs.yml"
+      - "tests/test_buyback_pdf_workflow_safety.py"
+      - ".github/workflows/test-buyback-pdf-workflow-safety.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-safety:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run workflow safety contract tests
+        run: python tests/test_buyback_pdf_workflow_safety.py
