@@ -1,4 +1,4 @@
-import csv
+# Regression scope: official J-Quants /td/files path only; no real API credentials or PDFs used.\nimport csv
 import hashlib
 import importlib.util
 import json
