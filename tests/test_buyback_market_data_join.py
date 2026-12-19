@@ -13,7 +13,9 @@ assert [r["event_month"] for r in out]==["2026-10","2026-11"]
 assert all(r["available_at"].endswith("23:59:59") for r in out)
 # As of Dec 31, December is completed and may enter the panel.
 out2=mod.build_panel(rows,"2026-12-31T23:59:59")
-assert [r["event_month"] for r in out2]==["2026-10","2026-11","2026-12"]
-assert out2[-1]["resolution_cum_count"]==1
+assert [r["event_month"] for r in out2]==["2026-10","2026-11","2026-12","2026-12"]
+assert out2[2]["resolution_cum_count"]==1
+assert out2[3]["resolution_cum_count"]==1
+assert out2[2]["company_code"]=="12340" and out2[3]["company_code"]=="56780"
 assert "not_confirmed_execution_amounts" in out2[-1]["data_scope"]
 print("PASS: current incomplete month excluded; completed month enters only after month end; no execution-value claims")
