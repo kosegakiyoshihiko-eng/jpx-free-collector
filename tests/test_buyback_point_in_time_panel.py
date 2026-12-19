@@ -39,7 +39,7 @@ with tempfile.TemporaryDirectory() as td:
  assert by_event["9"]["source_company_code"]=="90720"
  assert by_event["9"]["market_data_code"]=="90720"
  assert by_event["1"]["company_code"]=="1234" and by_event["1"]["market_data_code"]=="12340"
- assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213"}
+ assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213","8399"}
  by_cohort={x["company_code"]:x for x in c}
  assert by_cohort["9072"]["source_company_codes"]=="90720"
  assert by_cohort["9072"]["market_data_codes"]=="90720"
