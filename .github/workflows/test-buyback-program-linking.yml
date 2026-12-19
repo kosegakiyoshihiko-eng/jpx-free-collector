@@ -14,6 +14,8 @@ on:
     paths:
       - "scripts/link_buyback_programs.py"
       - "tests/test_buyback_program_linking.py"
+      - "scripts/enrich_buyback_monthly_metadata.py"
+      - "tests/test_buyback_monthly_metadata_enrichment.py"
       - ".github/workflows/test-buyback-program-linking.yml"
 
 permissions:
