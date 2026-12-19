@@ -24,8 +24,13 @@ out=mod.build_join(events,prices,valuations)
 assert out[0]["status"]=="joined"
 assert out[0]["market_cap_asof_date"]=="2026-06-05"  # never same-day valuation
 assert out[0]["market_cap_yen"]==100000000000
+assert out[0]["market_cap_source"]=="J-Quants /equities/valuation MktCap (million yen)"
+assert out[0]["market_cap_update_time_estimate_jst"]=="2026-06-05 16:30:00"
+assert out[0]["market_cap_availability_status"]=="PRIOR_SESSION_CLOSE_ESTIMATED_AVAILABLE_BEFORE_EVENT_DATE"
 assert abs(out[0]["buyback_amount_to_market_cap"]-0.001)<1e-12
 assert out[0]["entry_date"]=="2026-06-09"  # never same-day execution
+assert out[0]["entry_policy"]=="next_issuer_session_open_conservative"
+assert "not necessarily the first executable session" in out[0]["entry_rule"]
 assert out[1]["status"]=="excluded_amount_unverified"
 assert out[2]["status"]=="excluded_incremental_amount_missing"  # cumulative total not reused
 assert out[3]["status"]=="joined"
