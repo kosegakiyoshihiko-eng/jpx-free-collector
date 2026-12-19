@@ -1,0 +1,32 @@
+name: Buyback candidate coverage audit tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_buyback_candidate_coverage.py"
+      - "tests/test_buyback_candidate_coverage.py"
+      - ".github/workflows/test-buyback-coverage.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_buyback_candidate_coverage.py"
+      - "tests/test_buyback_candidate_coverage.py"
+      - ".github/workflows/test-buyback-coverage.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  coverage-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile audit script
+        run: python -m py_compile scripts/audit_buyback_candidate_coverage.py
+      - name: Run synthetic coverage audit tests
+        run: python tests/test_buyback_candidate_coverage.py

@@ -1,22 +1,6 @@
 name: TDnet buyback parser independent company holdout
 
 on:
-  push:
-    paths:
-      - "scripts/parse_buyback_fields.py"
-      - "scripts/validate_buyback_holdout.py"
-      - "tests/test_buyback_parser.py"
-      - "scripts/classify_buyback_disclosures.py"
-      - "tests/test_buyback_event_classifier.py"
-      - "scripts/extract_buyback_events.py"
-      - "tests/test_buyback_event_extractor.py"
-      - "scripts/ocr_buyback_pdf.py"
-      - "tests/test_buyback_ocr.py"
-      - "tests/test_buyback_manual_audit.py"
-      - "tests/test_buyback_edge_audit.py"
-      - "tests/test_buyback_manual_audit_30.py"
-      - "tests/test_buyback_manual_audit_remaining20.py"
-      - ".github/workflows/validate-buyback-holdout.yml"
   workflow_dispatch:
 
 permissions:

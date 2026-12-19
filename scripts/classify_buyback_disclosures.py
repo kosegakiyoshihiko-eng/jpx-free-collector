@@ -21,6 +21,10 @@ def classify(title, text):
         if any(k in title for k in ['取得結果','買付結果']) or ('取得した株式の総数' in t and '取得価額の総額' in t):
             return {'event_type':'tostnet_result','actual_execution_evidence':'actual_result_reported','reason':'ToSTNeT-3の約定・取得結果を含む'}
         return {'event_type':'tostnet_announcement','actual_execution_evidence':'planned_only','reason':'ToSTNeT-3の買付委託・予定。実際の約定前なので実績に計上しない'}
+    if ("立会市場" in title or "市場買付" in title or "市場買い付け" in title) and any(k in title for k in ["開始","開始に関する","開始のお知らせ"]):
+        return {'event_type':'ordinary_market_buyback_announcement','actual_execution_evidence':'planned_only','reason':'立会市場での市場買付開始。取得上限・予定額は実績に計上しない'}
+    if ("市場買付" in title or "市場買い付け" in title or "立会市場" in title) and "取得した株式の総数" in t:
+        return {'event_type':'market_buyback_status_or_result','actual_execution_evidence':'actual_result_reported','reason':'タイトルは市場買付だが本文に取得済株数がある。実績状況開示として扱う'}
     if any(k in title for k in ['取得状況','取得結果','取得終了']):
         return {'event_type':'market_buyback_status_or_result','actual_execution_evidence':'actual_result_reported','reason':'市場買付の状況・結果開示'}
     if any(k in title for k in ['取得に係る事項','取得に関するお知らせ','自己株式の取得']):
