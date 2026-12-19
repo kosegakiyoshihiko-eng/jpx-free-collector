@@ -205,11 +205,18 @@ jobs:
           # Preserve source-name variants as time-bounded episodes. These are
           # source labels, not proof of legal name changes or issuer succession.
           alias_rows = []
-          for code, rows in sorted(by_code.items()):
+          all_by_code = defaultdict(list)
+          for event in all_source:
+              if pit_builder.is_candidate_title(event.get("title", "")) and event.get("company_code"):
+                  all_by_code[event["company_code"]].append(event)
+          for code, rows in sorted(all_by_code.items()):
               rows.sort(key=lambda r: (r["publication_datetime"], r["id"]))
               episode = None
+              previous = None
               for event in rows:
                   name = event.get("company_name", "")
+                  if not name:
+                      continue
                   if episode is None or episode["company_name"] != name:
                       if episode is not None:
                           episode["last_observed_at"] = previous["publication_datetime"]
@@ -244,6 +251,8 @@ jobs:
               "lossless_issuer_month_rows": len(loss_months),
               "sequential_pit_cutoff": cutoff,
               "broad_self_share_source_rows_all_history": sum(1 for r in all_source if pit_builder.is_candidate_title(r.get("title", ""))),
+              "broad_self_share_issuers_all_history": len(all_by_code),
+              "broad_self_share_rows_through_cutoff": len(expected_pit),
               "sequential_pit_event_rows": len(pit_events),
               "sequential_pit_issuers": len({r["company_code"] for r in pit_events}),
               "eligible_issuers_by_cutoff": len(elig),
