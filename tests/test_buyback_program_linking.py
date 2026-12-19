@@ -276,3 +276,20 @@ assert explicit_byid["E3"]["program_id"] is None
 assert explicit_byid["E3"]["link_method"]=="explicit_reference_missing_or_ambiguous_registry_program"
 assert explicit_byid["E3"]["program_link_review_required"] is True
 print("PASS: explicit program references validated against registry identity and issuer code")
+
+
+# The committed IA Group registry has verified share counts but an explicitly
+# unverified actual amount. All linked status events must remain low-confidence.
+with open("data/verified_buyback_program_registry_yoshicon_ia.csv", encoding="utf-8-sig", newline="") as f:
+    _actual_registry = list(csv.DictReader(f))
+_actual_ia = next(r for r in _actual_registry if r["company_code"] == "7509")
+_actual_ia_links = mod.link_programs([
+    {"disclosure_id":"853003","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+    {"disclosure_id":"859603","company_code":"75090","publication_datetime":"2022-06-02T10:00:00","event_type":"market_buyback_status_or_result"},
+], registry=[_actual_ia])
+_actual_ia_byid = {r["disclosure_id"]:r for r in _actual_ia_links}
+assert _actual_ia_byid["853003"]["link_confidence"] == "low"
+assert _actual_ia_byid["853003"]["program_link_review_required"] is True
+assert _actual_ia_byid["859603"]["link_confidence"] == "low"
+assert _actual_ia_byid["859603"]["program_link_review_required"] is True
+print("PASS: actual_amount_unverified registry evidence cannot be promoted to high-confidence linkage")
