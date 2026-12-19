@@ -46,6 +46,10 @@ def classify(title):
         return "treasury_disposal"
     if "ToSTNeT" in t or "ＴｏＳＴＮｅＴ" in t:
         return "tostnet_result" if "結果" in t else "tostnet_announcement"
+    if "公開買付" in t and "結果" in t:
+        return "tender_offer_result"
+    if "公開買付" in t and "自己株式の取得" in t and "及び" in t:
+        return "resolution_candidate"
     if (("決定" in t or "取得に係る事項" in t) and any(x in t for x in ("取得", "買付"))):
         return "resolution_candidate"
     if any(x in t for x in ("市場買付", "市場買い付け", "取得状況", "取得結果", "取得終了", "取得完了")):
