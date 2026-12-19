@@ -1,0 +1,49 @@
+name: Buyback program metric regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/calculate_buyback_program_metrics.py"
+      - "tests/test_buyback_program_metrics.py"
+      - ".github/workflows/test-buyback-program-metrics.yml"
+      - "data/verified_buyback_program_registry_yoshicon_ia.csv"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/calculate_buyback_program_metrics.py"
+      - "tests/test_buyback_program_metrics.py"
+      - ".github/workflows/test-buyback-program-metrics.yml"
+      - "data/verified_buyback_program_registry_yoshicon_ia.csv"
+
+permissions:
+  contents: read
+
+jobs:
+  metrics:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile metrics
+        run: python -m py_compile scripts/calculate_buyback_program_metrics.py
+      - name: Run metrics regressions
+        run: python tests/test_buyback_program_metrics.py
+      - name: Validate reviewed registry arithmetic
+        run: |
+          python scripts/calculate_buyback_program_metrics.py --registry data/verified_buyback_program_registry_yoshicon_ia.csv --output /tmp/buyback_metrics.csv
+          python - <<'PY'
+          import csv
+          with open('/tmp/buyback_metrics.csv', encoding='utf-8-sig', newline='') as f:
+              rows=list(csv.DictReader(f))
+          yoshicon=[r for r in rows if r['company_code']=='5280']
+          assert len(yoshicon)==4
+          assert all(r['actuals_verified']=='True' for r in yoshicon)
+          ia=[r for r in rows if r['company_code']=='7509']
+          assert len(ia)==1 and ia[0]['actuals_verified']=='False'
+          assert ia[0]['amount_utilization_pct_calc']==''
+          print('PASS: registry contains 4 verified Yoshicon programs and 1 unverified IA Group program')
+          PY
