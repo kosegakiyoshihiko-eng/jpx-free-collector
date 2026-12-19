@@ -17,8 +17,9 @@ import re
 import shutil
 import sys
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 REQUIRED_COLUMNS = {
     "DiscNo", "Code", "Name", "DiscDate", "DiscTime", "Title",
@@ -39,6 +40,14 @@ def safe_stamp(value: str) -> str:
     if parsed.tzinfo is None:
         raise ValueError("lastUpdated must include a timezone")
     return parsed.astimezone(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+
+
+def add_calendar_years(value: date, years: int) -> date:
+    try:
+        return value.replace(year=value.year + years)
+    except ValueError:
+        # Feb 29 -> Feb 28 in a non-leap target year.
+        return value.replace(year=value.year + years, month=2, day=28)
 
 
 def inspect_gzip_csv(source: Path) -> dict:
@@ -99,13 +108,28 @@ def archive_snapshot(
     if archive_dir == source.parent or source.parent in archive_dir.parents:
         raise ValueError("Choose an archive directory outside the source file directory.")
     stamp = safe_stamp(last_updated)
-    retrieved = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
-    if retrieved.tzinfo is None:
+    retrieved_dt = datetime.fromisoformat(retrieved_at.replace("Z", "+00:00"))
+    if retrieved_dt.tzinfo is None:
         raise ValueError("retrieved_at must include a timezone")
-    retrieved = retrieved.astimezone(timezone.utc).isoformat(timespec="seconds")
+    retrieved_jst_date = retrieved_dt.astimezone(ZoneInfo("Asia/Tokyo")).date()
+    retrieved_utc = retrieved_dt.astimezone(timezone.utc).isoformat(timespec="seconds")
     source_hash = sha256_file(source)
     source_size = source.stat().st_size
     data_summary = inspect_gzip_csv(source)
+
+    earliest_expiry = None
+    days_until_expiry = None
+    retention_priority = "UNKNOWN_NO_DISC_DATE"
+    if data_summary["min_disc_date"]:
+        oldest_date = date.fromisoformat(data_summary["min_disc_date"])
+        earliest_expiry = add_calendar_years(oldest_date, 5)
+        days_until_expiry = (earliest_expiry - retrieved_jst_date).days
+        if days_until_expiry < 0:
+            retention_priority = "EXPIRED_OR_OUTSIDE_WINDOW"
+        elif days_until_expiry <= 180:
+            retention_priority = "URGENT_WITHIN_180_DAYS"
+        else:
+            retention_priority = "NORMAL"
 
     archive_dir.mkdir(parents=True, exist_ok=True)
     stem = f"tdnet_bulk_{stamp}_{source_hash[:16]}"
@@ -132,7 +156,13 @@ def archive_snapshot(
             "source_filename": source.name,
             "archive_filename": archive_file.name,
             "last_updated": last_updated,
-            "retrieved_at_utc": retrieved,
+            "retrieved_at_utc": retrieved_utc,
+            "retention_rule": "J-Quants TDnet index/files are available for five years from disclosure date.",
+            "oldest_disclosure_date": data_summary["min_disc_date"],
+            "estimated_earliest_retention_expiry_date": earliest_expiry.isoformat() if earliest_expiry else None,
+            "estimated_days_until_earliest_expiry_at_retrieval": days_until_expiry,
+            "retention_priority": retention_priority,
+            "retention_expiry_is_date_estimate": True,
             "source_size_bytes": source_size,
             "archive_size_bytes": temp_archive.stat().st_size,
             "sha256": source_hash,
@@ -160,6 +190,10 @@ def archive_snapshot(
         "archive_file": str(archive_file),
         "manifest_file": str(manifest_file),
         "sha256": source_hash,
+        "oldest_disclosure_date": data_summary["min_disc_date"],
+        "estimated_earliest_retention_expiry_date": earliest_expiry.isoformat() if earliest_expiry else None,
+        "estimated_days_until_earliest_expiry_at_retrieval": days_until_expiry,
+        "retention_priority": retention_priority,
         "row_count": data_summary["row_count"],
         "duplicate_disc_no_rows": data_summary["duplicate_disc_no_rows"],
     }
