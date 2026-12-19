@@ -114,7 +114,7 @@ A further PIT display issue was corrected: prior monthly snapshots and eligibili
 
 **PIT qualification:** structural no-future-use checks pass against the third-party index timestamps. The source is Yanoshin's third-party TDnet index; exact publication-time provenance has not yet been independently verified against official TDnet historical records. Accordingly this is `STRUCTURAL_PASS_ON_THIRD_PARTY_TIMESTAMPS`, not final G6 acceptance.
 
-The full-universe QA artifact records title-only classification and explicitly leaves actual buyback classification and alpha validation unproven. The generated artifacts are retained in GitHub Actions run `50494778191`; its SHA manifest was found to include a self-referential empty-file hash. The workflow has been corrected to exclude `SHA256SUMS` from its own manifest and independently verify all eight generated outputs; use the rerun artifact, not the earlier manifest, as the integrity reference.
+The full-universe QA artifact records title-only classification and explicitly leaves actual buyback classification and alpha validation unproven. Latest clean output is GitHub Actions run `50495558016` (`buyback-full-universe-pit-50495558016`). Its SHA manifest excludes itself; all eight output hashes were independently rechecked and match. An earlier interim run `50495368261` was created before a supplemental source detail was removed from the public branch; its artifact may retain that one-row supplement. The detailed source record is held in private Drive. Owner deletion of the interim artifact is recommended; do not use it as the canonical output.
 
 ## Known official-index coverage gap found by legacy-ledger crosswalk
 
