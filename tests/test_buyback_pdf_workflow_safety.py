@@ -16,6 +16,11 @@ required = (
     'DOWNLOAD_EXIT_CODE',
     'PROCESS_EXIT_CODE',
     'UPLOAD_OUTCOME',
+    'RESUME_MANIFEST="$(find resume -type f -name batch_manifest.json -print -quit)"',
+    'test -f "$RESUME_BATCH_DIR/results.csv"',
+    'cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/',
+    'candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs',
+    'resume ledger identity mismatch',
 )
 for item in required:
     assert item in workflow, f"workflow safety contract missing: {item}"
@@ -28,6 +33,9 @@ assert workflow.index("Enforce separate GitHub artifact storage and transfer rig
 )
 assert workflow.index("Upload PDF batch and failure ledger") < workflow.index(
     "Fail the job when download, processing or artifact upload is incomplete"
+)
+assert workflow.index('RESUME_MANIFEST="$(find resume -type f -name batch_manifest.json -print -quit)"') < workflow.index(
+    'cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/'
 )
 assert 'default: "not_confirmed"' in workflow
 
