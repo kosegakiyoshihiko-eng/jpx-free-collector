@@ -81,4 +81,62 @@ with tempfile.TemporaryDirectory() as td:
     else:
         raise AssertionError("out-of-range batch must fail closed")
 
-print("PASS: URL allowlist, redirect fallback, PDF magic, SHA-256, failures, cache reuse, range validation")
+    # A stopped batch can resume deterministically: valid PDFs are cached,
+    # and only the unprocessed suffix is attempted on the second invocation.
+    resume_out = root / "resume"
+    calls = []
+    def counted_download(url, timeout):
+        calls.append(url)
+        return fake_download(url, timeout)
+    first = mod.process_batch(
+        source, resume_out, 0, 2, delay_seconds=0, max_retries=1,
+        download_fn=counted_download, sleep_fn=lambda _: None,
+        authorization_confirmed=True, authorization_reference="fixture-only")
+    assert first["status_counts"] == {"downloaded": 2}
+    first_call_count = len(calls)
+    resumed = mod.process_batch(
+        source, resume_out, 0, 4, delay_seconds=0, max_retries=1,
+        download_fn=counted_download, sleep_fn=lambda _: None,
+        authorization_confirmed=True, authorization_reference="fixture-only")
+    assert resumed["status_counts"] == {
+        "cached": 2, "invalid_url": 1, "failed": 1
+    }
+    assert len(calls) == first_call_count + 2  # one invalid URL, one failed PDF URL
+
+    # Duplicate raw IDs and distinct IDs that collapse to one sanitized
+    # filename must fail before creating the output directory.
+    def write_candidates(path, ids):
+        with path.open("w", encoding="utf-8-sig", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(fields)
+            for idx, doc_id in enumerate(ids):
+                w.writerow([doc_id, "2026-01-01 10:00:00", "12340",
+                            "A社", "自己株式の取得",
+                            "https://www.release.tdnet.info/inbs/a.pdf"])
+    duplicate_csv = root / "duplicate.csv"
+    write_candidates(duplicate_csv, ["same", "same"])
+    duplicate_out = root / "duplicate-out"
+    try:
+        mod.process_batch(duplicate_csv, duplicate_out, 0, 2,
+                          authorization_confirmed=True,
+                          authorization_reference="fixture-only")
+    except ValueError as exc:
+        assert "globally unique" in str(exc)
+    else:
+        raise AssertionError("duplicate candidate IDs must fail closed")
+    assert not duplicate_out.exists()
+
+    collision_csv = root / "collision.csv"
+    write_candidates(collision_csv, ["A/B", "A_B"])
+    collision_out = root / "collision-out"
+    try:
+        mod.process_batch(collision_csv, collision_out, 0, 2,
+                          authorization_confirmed=True,
+                          authorization_reference="fixture-only")
+    except ValueError as exc:
+        assert "collide after filename sanitization" in str(exc)
+    else:
+        raise AssertionError("sanitized filename collision must fail closed")
+    assert not collision_out.exists()
+
+print("PASS: URL allowlist, redirect fallback, PDF magic, SHA-256, failures, cache reuse, partial resume, duplicate ID and sanitized filename collision guards, range validation")
