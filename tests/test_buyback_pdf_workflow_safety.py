@@ -29,7 +29,7 @@ required = (
 for item in required:
     assert item in workflow, f"workflow safety contract missing: {item}"
 
-assert workflow.index("Enforce written JPX permission or license gate") < workflow.index(
+assert workflow.index("Enforce separate permission for legacy direct TDnet-host retrieval") < workflow.index(
     "Enforce private owner-only GitHub storage gate"
 )
 assert workflow.index("Enforce private owner-only GitHub storage gate") < workflow.index(
