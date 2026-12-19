@@ -4,7 +4,7 @@ workflow = Path(".github/workflows/download-buyback-candidate-pdfs.yml").read_te
 
 required = (
     'authorization_status:',
-    'authorization_reference:',
+    'permission_reference:',
     'artifact_storage_status:',
     'artifact_storage_reference:',
     'BLOCKED: JPX bulk retrieval requires written permission or a valid license reference.',
