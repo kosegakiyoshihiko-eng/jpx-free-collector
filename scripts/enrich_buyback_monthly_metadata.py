@@ -49,6 +49,9 @@ def enrich(monthly_rows, metadata_rows):
         row = dict(source)
         source_id = first(source, ("source_disclosure_id", "disclosure_id", "id", "DiscNo"))
         source_code = first(source, ("company_code", "Code", "code"))
+        source_program_id = first(source, ("source_program_id", "program_id", "input_program_id"))
+        if source_program_id and not row.get("source_program_id"):
+            row["source_program_id"] = source_program_id
         matches = by_id.get(source_id, []) if source_id else []
 
         row["metadata_enrichment_source"] = "third_party_TDnet_full_history_index"
