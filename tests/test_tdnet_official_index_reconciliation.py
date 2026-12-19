@@ -39,6 +39,8 @@ third = [
      "publication_datetime":"2024-06-07 15:30:00","title":"自己株式の取得状況に関するお知らせ"},
     {"id":"legacy-3","company_code":"66660","company_name":"F社",
      "publication_datetime":"2024-06-07 16:30:00","title":"自己株式の取得状況に関するお知らせ"},
+    {"id":"legacy-5","company_code":"55550","company_name":"E社",
+     "publication_datetime":"2024-06-07 16:20:30","title":"自己株式の市場買付に関するお知らせ"},
     {"id":"legacy-4","company_code":"77770","company_name":"G社",
      "publication_datetime":"2024-06-07 16:40:00","title":"決算短信"},
 ]
@@ -48,11 +50,13 @@ with tempfile.TemporaryDirectory() as td:
     out=root/"out"
     summary=mod.reconcile(official,third,out)
     assert summary["official_rows_parsed"]==6
-    assert summary["third_party_rows_parsed"]==4
+    assert summary["third_party_rows_parsed"]==5
     assert summary["exact_match_rows"]==1
     assert summary["exact_match_timestamp_differences"]==1
+    assert summary["exact_match_mapping_rows"]==1
+    assert summary["ambiguous_keys_auto_linked"]==0
     assert summary["official_only_rows"]==5
-    assert summary["third_party_only_rows"]==3
+    assert summary["third_party_only_rows"]==4
     assert summary["ambiguous_multiplicity_keys"]==1
     assert summary["fuzzy_title_diagnostics"]>=1
     assert summary["official_rows_with_time"]==5
@@ -61,10 +65,22 @@ with tempfile.TemporaryDirectory() as td:
     assert summary["official_disc_status_counts"]["delete"]==1
     assert summary["official_buyback_only_rows"]==5
 
+    exact=list(csv.DictReader((out/"tdnet_official_exact_matches.csv").open(encoding="utf-8-sig")))
+    assert len(exact)==1
+    assert exact[0]["official_disc_no"]=="20240607150000"
+    assert exact[0]["third_party_id"]=="legacy-1"
+    assert exact[0]["match_rule"]=="UNIQUE_EXACT_CODE_DATE_TITLE"
+    exact_buybacks=list(csv.DictReader((out/"tdnet_official_exact_buyback_matches.csv").open(encoding="utf-8-sig")))
+    assert len(exact_buybacks)==1
+
     diff=list(csv.DictReader((out/"tdnet_timestamp_differences.csv").open(encoding="utf-8-sig")))
     assert diff[0]["delta_seconds"]=="-60"
     amb=list(csv.DictReader((out/"tdnet_ambiguous_matches.csv").open(encoding="utf-8-sig")))
     assert any(x["code"]=="55550" and x["official_count"]=="2" for x in amb)
+    e_amb=next(x for x in amb if x["code"]=="55550")
+    assert e_amb["third_party_count"]=="1"
+    assert e_amb["official_disc_nos"]=="20240607162000;20240607162100"
+    assert e_amb["third_party_ids"]=="legacy-5"
 
     # The official/third-party IDs are kept as separate namespaces and are not forced equal.
     official_only=list(csv.DictReader((out/"tdnet_official_only.csv").open(encoding="utf-8-sig")))
@@ -96,4 +112,4 @@ with tempfile.TemporaryDirectory() as td:
     after=hashlib.sha256(official_path.read_bytes()).hexdigest()
     assert before==after
 
-print("PASS: official TDnet index reconciliation, exact match, timestamp delta, official-only, third-party-only, fuzzy diagnostic, duplicate multiplicity, revision/delete, date-only, JSON/CSV and source immutability")
+print("PASS: official TDnet index reconciliation, unique exact DiscNo crosswalk, ambiguous multiplicity no-auto-link, timestamp delta, official-only, third-party-only, fuzzy diagnostic, duplicate multiplicity, revision/delete, date-only, JSON/CSV and source immutability")
