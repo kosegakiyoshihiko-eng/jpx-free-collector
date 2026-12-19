@@ -136,3 +136,33 @@ r=extract_event("自己株式立会外買付取引（ToSTNeT-3）による自己
 "取得の内容\n取得する株式の総数\n（上限）")
 assert r["execution_status"]=="planned_only" and r["review_required"] is True,r
 print("PASS: incomplete planned disclosure is flagged for review")
+
+
+// On-market purchase commencement is a plan, not an executed amount.
+r=extract_event("立会市場における取引による自己株式の買付けの開始に関するお知らせ",
+"""１．自己株式の買付けの内容
+（１）取得対象株式の種類 当社普通株式
+（２）取得し得る株式の総数 5,796,000 株（上限）
+（３）株式の取得価額の総額 22,500,003,600 円（上限）
+（４）取得開始日 2025年11月18日
+（５）取得の方法 東京証券取引所の立会市場における取引による買付け
+（ご参考）
+取締役会決議 20,000,000 株（上限） 45,000,000,000 円（上限）""")
+assert r["event_type"]=="ordinary_market_buyback_announcement" and r["execution_status"]=="planned_only",r
+assert r["planned_shares"]["value"]==5796000 and r["planned_amount_yen"]["value"]==22500003600,r
+assert r["actual_shares"] is None and r["actual_amount_yen"] is None,r
+print("PASS: on-market buyback commencement is planned_only")
+
+# A status notice reports actual monthly execution and a separate cumulative figure.
+r=extract_event("自己株式の取得状況に関するお知らせ",
+"""当社は自己株式の取得を実施いたしましたので、取得状況をお知らせいたします。
+（１）取得対象株式の種類 当社普通株式
+（２）取得した株式の総数 152,800 株
+（３）株式の取得価額の総額 201,692,195 円
+（４）取得期間 2024年６月３日から2024年６月28日まで
+（ご参考）
+取得した株式の総数 364,100 株
+株式の取得価額の総額 477,635,185 円""")
+assert r["event_type"]=="ordinary_market_buyback" and r["execution_status"]=="actual_result_reported",r
+assert r["actual_shares"]["value"]==152800 and r["actual_amount_yen"]["value"]==201692195,r
+print("PASS: ordinary market status actual fields")
