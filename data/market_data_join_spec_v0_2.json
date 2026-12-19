@@ -7,13 +7,14 @@
     "all_issuers_with_self_share_title_as_of_cutoff": 3074,
     "disclosure_events_as_of_cutoff": 44096,
     "unique_disclosure_ids": 44096,
-    "dynamically_eligible_issuers_as_of_cutoff": 1611,
-    "dynamically_eligible_events_at_or_after_eligibility": 27426,
-    "pre_eligibility_events_excluded_from_signal_use": 16670,
+    "dynamically_eligible_issuers_as_of_cutoff": 1628,
+    "dynamically_eligible_events_at_or_after_eligibility": 27611,
+    "pre_eligibility_events_excluded_from_signal_use": 16485,
     "additional_issuers_eligible_only_after_cutoff_by_2026_12_19": 13,
     "eligibility_rule": "At each actual publication timestamp: resolution_candidate >= 1 AND (monthly_status_candidate >= 2 OR combined ToSTNeT announcement/result >= 2).",
-    "selection_method": "Sequential event-time eligibility. No issuer is retroactively eligible before the timestamp at which the rule first becomes true. This is an issuer-level title-activity screen, not program-level linkage or PDF-confirmed buyback classification. The expanded broad-title screen adds four alternate-title resolution notices, increasing cutoff events by four and eligible issuers by two versus the narrower prior predicate.",
-    "caveat": "All event classifications are title-metadata screens only. They are not PDF-confirmed buyback events or verified actual execution amounts."
+    "selection_method": "Sequential event-time eligibility. No issuer is retroactively eligible before the timestamp at which the rule first becomes true. This is an issuer-level title-activity screen, not program-level linkage or PDF-confirmed buyback classification. The 2026-12-20 classifier revision adds 24 resolution-candidate classifications in the Nov-cutoff universe and recognizes KDDI's combined tender-offer/market-purchase resolution; 11 additional issuers become eligible versus the prior classifier. The post-cutoff additional-issuer count has not been recomputed after this classifier revision.",
+    "caveat": "All event classifications are title-metadata screens only. They are not PDF-confirmed buyback events or verified actual execution amounts. Tender-offer result events are kept separate from resolution and market-status events.",
+    "classification_rule_version": "2026-12-20 broad title classifier v2; recognizes hiragana 取得にかかる事項の決定 and KDDI combined self-acquisition/tender-offer resolution"
   },
   "correction_to_previous_panel": {
     "prior_final_cohort_issuer_count": 1623,
@@ -106,13 +107,29 @@
   "outputs": {
     "event_panel": "buyback_point_in_time_event_panel_asof_20261130.csv",
     "eligibility_registry": "buyback_dynamic_eligibility_registry_asof_20261130.csv",
-    "monthly_panel": "buyback_company_monthly_panel_dynamic_asof_20261130.csv"
+    "monthly_panel": "buyback_company_monthly_panel_dynamic_asof_20261130.csv",
+    "lossless_dense_monthly_panel": "lossless_panel/issuer_monthly_panel_dense.csv",
+    "lossless_dense_monthly_panel_rows": 87099,
+    "lossless_dense_zero_event_month_rows": 65455,
+    "lossless_dense_monthly_cutoff": "2026-11"
   },
   "blockers": [
     "No J-Quants credentials or authenticated connector available in this chat.",
     "Current subscription plan is unknown.",
     "Written JPXI confirmation is required before external AI processing or retention of derived data.",
     "No market-data acquisition has been run.",
-    "PDF-grounded event classification and confirmed actual execution amounts remain sparse."
-  ]
+    "PDF-grounded event classification and confirmed actual execution amounts remain sparse.",
+    "The 21 source-reviewed program registry is a curated subset; full candidate-program master and event linkage across all 4,342 resolution candidates and 44,096 PIT events remain to be generated and independently audited."
+  ],
+  "program_registry": {
+    "canonical_program_master_rows": 21,
+    "source_reviewed_economic_program_groups": 21,
+    "event_crosswalk_rows": 58,
+    "event_crosswalk_candidate_index_matches": 56,
+    "event_crosswalk_non_candidate_or_known_gap_rows": 2,
+    "events_with_canonical_program_id": 39,
+    "unlinked_event_crosswalk_rows": 19,
+    "backtest_allowed_programs": 0,
+    "coverage_note": "The 21 source-reviewed program groups are a curated subset, not an exhaustive mapping of all 4,342 resolution candidates in the full PIT universe. The full-universe candidate-program linkage has not yet been built."
+  }
 }
