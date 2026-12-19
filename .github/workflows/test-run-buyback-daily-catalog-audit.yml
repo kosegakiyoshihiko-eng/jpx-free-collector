@@ -1,0 +1,36 @@
+name: Combined local buyback daily-catalog audit regression
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_existing_daily_catalog.py"
+      - "scripts/audit_buyback_daily_catalog.py"
+      - "scripts/run_buyback_daily_catalog_audit.py"
+      - "tests/test_run_buyback_daily_catalog_audit.py"
+      - ".github/workflows/test-run-buyback-daily-catalog-audit.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_existing_daily_catalog.py"
+      - "scripts/audit_buyback_daily_catalog.py"
+      - "scripts/run_buyback_daily_catalog_audit.py"
+      - "tests/test_run_buyback_daily_catalog_audit.py"
+      - ".github/workflows/test-run-buyback-daily-catalog-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  combined-read-only-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile combined audit and dependencies
+        run: python -m py_compile scripts/audit_existing_daily_catalog.py scripts/audit_buyback_daily_catalog.py scripts/run_buyback_daily_catalog_audit.py tests/test_run_buyback_daily_catalog_audit.py
+      - name: Run combined synthetic end-to-end audit
+        run: python tests/test_run_buyback_daily_catalog_audit.py
