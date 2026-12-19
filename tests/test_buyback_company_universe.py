@@ -5,6 +5,8 @@ import tempfile
 
 spec=importlib.util.spec_from_file_location("universe","scripts/build_buyback_program_candidate_universe.py")
 mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+assert mod.classify("自己株式の取得及び自己株式の公開買付けに関するお知らせ")=="resolution_candidate"
+assert mod.classify("自己株式の公開買付けの結果に関するお知らせ")=="tender_offer_result"
 
 with tempfile.TemporaryDirectory() as td:
     root=pathlib.Path(td)
