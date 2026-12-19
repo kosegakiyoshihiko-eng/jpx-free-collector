@@ -185,6 +185,24 @@ def link_programs(records, max_age_days=400, registry=None):
                               relation_type="program_resolution")
                 output.append(result)
                 continue
+            if match_kind == "verified_registry_period_match":
+                # A verified registry period must not silently override a newer
+                # overlapping resolution seen in the event stream. If any active
+                # anchor conflicts with the period match, retain ambiguity.
+                published_at = datetime.fromisoformat(row["publication_datetime"])
+                active_now = [a for a in active if not a.get("closed") and
+                              (published_at - a["date"]).days <= max_age_days]
+                active_ids = {str(a.get("program_id", "")) for a in active_now}
+                registry_pid = str(match_value.get("program_id", ""))
+                if active_ids and (len(active_ids) > 1 or registry_pid not in active_ids):
+                    candidates = sorted(active_ids | {registry_pid})
+                    result.update(program_id=None,
+                                  candidate_program_ids=";".join(candidates),
+                                  link_method="ambiguous_registry_period_vs_active_resolution",
+                                  link_confidence="none",
+                                  program_link_review_required=True)
+                    output.append(result)
+                    continue
             if match_kind == "resolution_date_anchor":
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
