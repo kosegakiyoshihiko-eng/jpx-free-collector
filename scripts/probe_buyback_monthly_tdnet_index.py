@@ -68,10 +68,23 @@ def reconcile(monthly_rows, metadata_rows):
     statuses = defaultdict(int)
     for row in results:
         statuses[row["status"]] += 1
+    source_ids = {str(r.get("source_disclosure_id","")).strip() for r in monthly_rows}
+    api_ids = {str(r.get("id", "") or r.get("disclosure_id", "")).strip() for r in metadata_rows}
+    api_dates = sorted(str(r.get("pubdate", "") or r.get("publication_datetime", "")).strip()
+                       for r in metadata_rows if r.get("pubdate") or r.get("publication_datetime"))
     summary = {
         "monthly_source_rows": len(monthly_rows),
-        "unique_source_disclosure_ids": len({str(r.get("source_disclosure_id","")).strip() for r in monthly_rows}),
+        "unique_source_disclosure_ids": len(source_ids),
         "api_metadata_rows": len(metadata_rows),
+        "api_first_item_sample": [{k: r.get(k, "") for k in ("id", "company_code", "pubdate", "title")}
+                                  for r in metadata_rows[:5]],
+        "api_last_item_sample": [{k: r.get(k, "") for k in ("id", "company_code", "pubdate", "title")}
+                                 for r in metadata_rows[-5:]],
+        "target_ids_present_in_api": sorted(source_ids & api_ids),
+        "target_ids_absent_from_api": sorted(source_ids - api_ids),
+        "api_pubdate_min": api_dates[0] if api_dates else "",
+        "api_pubdate_max": api_dates[-1] if api_dates else "",
+        "api_sample_field_names": sorted(metadata_rows[0].keys()) if metadata_rows else [],
         "exact_id_and_issuer_matches": statuses["EXACT_ID_AND_ISSUER_MATCH"],
         "hold_rows": len(results) - statuses["EXACT_ID_AND_ISSUER_MATCH"],
         "status_counts": dict(statuses),
