@@ -6,18 +6,20 @@ Status: specification prepared; no account connection, API authentication, subsc
 
 The previous 1,623-issuer list was built using the full disclosure history through 2026-12-19 and then applied to earlier dates. That is future-conditioned sample selection and must not be used as a fixed historical universe.
 
-Rebuilt sequentially from actual disclosure timestamps:
+Rebuilt sequentially from the full 390,289-row disclosure metadata artifact using the expanded broad self-share title screen:
 - 3,074 issuers with self-share-related titles by 2026-11-30
-- 44,092 disclosure rows by 2026-11-30; unique disclosure IDs 44,092
-- 1,609 issuers become eligible by 2026-11-30
-- 27,410 events occur at or after each issuer's eligibility timestamp
-- 16,682 earlier events are retained for history but cannot be treated as eligible buyback signals
-- 14 additional issuers only satisfy the rule after 2026-11-30 and by 2026-12-19; excluded from the 2026-11-30 cutoff sample
+- 44,096 disclosure rows by 2026-11-30; unique disclosure IDs 44,096
+- 1,611 issuers pass the issuer-level title-activity screen by 2026-11-30
+- 27,426 events occur at or after each issuer's eligibility timestamp
+- 16,670 earlier events are retained for history but are not eligible under the issuer-level screen
+- 125,357 issuer-month snapshots; 53,242 eligible snapshots
+
+The earlier 44,092 / 1,609 / 27,410 / 16,682 counts used a narrower title predicate. The expanded screen adds four alternate-title resolution notices, which move two issuers over the screen threshold and add 16 post-eligibility events. The exact event-level supplement details remain in private Drive.
 
 Eligibility rule, applied sequentially at each publication timestamp:
 `resolution_candidate >= 1 AND (monthly_status_candidate >= 2 OR ToSTNeT_events >= 2)`
 
-This remains a title-metadata screen, not PDF-confirmed buyback classification.
+**Scope limitation:** this is an issuer-level title-activity screen, not program-level linkage and not PDF-confirmed buyback classification. It may count disclosures from multiple distinct programs of the same issuer. It must not be treated as a confirmed event-level buyback signal.
 
 ## 2. J-Quants source and endpoints
 
@@ -90,6 +92,6 @@ using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No 
 - Data acquisition: not run.
 - Market-data backtest: not started.
 
-## 6. Next gate
+## 7. Next gate
 
 Before any acquisition, establish the user's current J-Quants plan and whether the account's data rights permit local processing and the intended retention/analysis workflow. Never request or store the API key in chat. If access is confirmed, the key should remain in a local environment variable on the user's PC.
