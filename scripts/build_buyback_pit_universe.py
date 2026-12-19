@@ -31,6 +31,12 @@ def is_candidate_title(title):
     return ("自己株式" in t or "自社株" in t
             or any(keyword.casefold() in t.casefold() for keyword in CANDIDATE_KEYWORDS))
 
+def normalize_code(value):
+    code = str(value or "").strip().upper()
+    if len(code) == 5 and code.endswith("0") and code[:4].isdigit():
+        return code[:4]
+    return code
+
 def classify(title):
     t = title or ""
     if "訂正" in t: return "correction"
@@ -71,6 +77,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             if not is_candidate_title(title): continue
             code = (row.get("company_code", "") or "").strip()
             if not code: continue
+            row["_source_company_code"] = code
+            row["_normalized_company_code"] = normalize_code(code)
             row["_dt"] = parse_dt(row.get("publication_datetime", ""))
             # Hard cutoff: exclude every disclosure published after the requested as-of month.
             if row["_dt"] > month_end(cutoff_month):
@@ -106,6 +114,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 }
             is_eligible_now = eligible_dt is not None and dt >= eligible_dt
             out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "company_name", "title", "document_url")}
+            out["source_company_code"] = row["_source_company_code"]
+            out["normalized_company_code"] = row["_normalized_company_code"]
             out.update({
                 "event_type": et,
                 "availability_timestamp": dt.isoformat(sep=" "),
@@ -122,7 +132,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
 
         if eligible_dt:
             eligibility_rows.append({
-                "company_code": code, "company_name": company_name,
+                "company_code": code, "normalized_company_code": normalize_code(code),
+                "company_name": company_name,
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" "),
                 "eligibility_trigger_disclosure_id": trigger_id,
                 "resolution_count_at_eligibility": eligibility_counts["resolution"],
@@ -141,7 +152,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             asof = month_end(ym)
             eligible_asof = eligible_dt is not None and eligible_dt <= asof
             monthly_rows.append({
-                "company_code": code, "company_name": company_name, "snapshot_month": ym,
+                "company_code": code, "normalized_company_code": normalize_code(code),
+                "company_name": company_name, "snapshot_month": ym,
                 "available_at": asof.isoformat(sep=" "),
                 "cumulative_resolution_count": running["resolution_candidate"],
                 "cumulative_monthly_status_count": running["monthly_status_candidate"],
@@ -161,8 +173,18 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             w = csv.DictWriter(f, fieldnames=list(rows[0].keys())); w.writeheader(); w.writerows(rows)
     write(event_out, event_rows); write(eligibility_out, eligibility_rows); write(monthly_out, monthly_rows)
     cutoff = month_end(cutoff_month)
+    normalized_code_groups = defaultdict(set)
+    for raw_code in by_code:
+        normalized_code_groups[normalize_code(raw_code)].add(raw_code)
+    normalized_code_collisions = {
+        normalized: sorted(raw_codes)
+        for normalized, raw_codes in normalized_code_groups.items()
+        if len(raw_codes) > 1
+    }
     return {
         "companies_with_self_share_titles": len(by_code),
+        "normalized_company_code_groups": len(normalized_code_groups),
+        "normalized_company_code_collisions": normalized_code_collisions,
         "event_rows": len(event_rows),
         "eligible_companies_ever_in_input": len(eligibility_rows),
         "eligible_companies_asof_cutoff_month_end": sum(parse_dt(r["eligibility_start_timestamp"]) <= cutoff for r in eligibility_rows),
