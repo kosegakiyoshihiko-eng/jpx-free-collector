@@ -6,6 +6,8 @@ downloader = Path("scripts/download_buyback_candidate_pdfs.py").read_text(encodi
 required = (
     'authorization_status:',
     'permission_reference:',
+    'J-Quants /td/files add-on alone is NOT sufficient.',
+    'legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient.',
     'artifact_storage_status:',
     'artifact_storage_reference:',
     'BLOCKED: JPX bulk retrieval requires written permission or a valid license reference.',
@@ -43,6 +45,7 @@ assert 'default: "not_confirmed"' in workflow
 assert 'owner_only_confirmed' in workflow
 assert 'separate written permission or license coverage' not in workflow
 assert 'candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs' in downloader
+assert 'A J-Quants /td/files add-on alone does not authorize this workflow.' in downloader
 assert 'resume ledger identity mismatch' in downloader
 assert 'incomplete resume state' in downloader
 
