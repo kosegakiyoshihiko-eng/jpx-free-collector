@@ -95,16 +95,30 @@ def reconcile(monthly_rows, metadata_rows):
     return results, summary
 
 
+def unwrap_items(raw_items):
+    """Handle Yanoshin JSON2 responses where each row is wrapped as {Tdnet: {...}}."""
+    items = []
+    for row in raw_items:
+        if isinstance(row, dict) and isinstance(row.get("Tdnet"), dict):
+            items.append(row["Tdnet"])
+        else:
+            items.append(row)
+    return items
+
+
 def fetch_index(code="8766", limit=1000, timeout=30):
     query = urllib.parse.urlencode({"limit": limit})
     url = f"https://webapi.yanoshin.jp/webapi/tdnet/list/{code}.json2?{query}"
     request = urllib.request.Request(url, headers={"User-Agent": "IRCS-Buyback-Metadata-Probe/1.0"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read().decode("utf-8"))
-    items = payload.get("items", [])
-    if not isinstance(items, list):
+    raw_items = payload.get("items", [])
+    if not isinstance(raw_items, list):
         raise ValueError("Yanoshin response 'items' is not a list")
-    return items, {"url": url, "total_count": payload.get("total_count"), "condition_desc": payload.get("condition_desc", "")}
+    items = unwrap_items(raw_items)
+    return items, {"url": url, "total_count": payload.get("total_count"), "condition_desc": payload.get("condition_desc", ""),
+                   "raw_item_shape": sorted(raw_items[0].keys()) if raw_items and isinstance(raw_items[0], dict) else [],
+                   "unwrapped_item_shape": sorted(items[0].keys()) if items and isinstance(items[0], dict) else []}
 
 
 def main():
