@@ -9,8 +9,14 @@ performed. Title-only anchors remain low-confidence and review-required.
 import argparse
 import csv
 import json
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+
+# Support both direct CLI execution and importlib-based test loading.
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
 
 from link_buyback_programs import link_programs, RESOLUTION_TYPES
 
