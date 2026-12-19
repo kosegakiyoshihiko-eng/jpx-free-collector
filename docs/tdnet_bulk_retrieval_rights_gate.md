@@ -38,6 +38,7 @@ A checkbox or an operator's assumption is not evidence of permission. The workfl
 
 - `scripts/download_buyback_candidate_pdfs.py` fails closed unless authorization is explicitly confirmed and a permission reference is supplied.
 - `.github/workflows/download-buyback-candidate-pdfs.yml` defaults to `not_confirmed`, requires a permission reference, serializes workers, and uses a conservative request delay.
+- `scripts/validate_buyback_holdout.py` and `.github/workflows/validate-buyback-holdout.yml` now require the same written-rights reference before fetching even a limited holdout sample; no new holdout fetch was run during this handoff.
 - `scripts/process_buyback_pdf_batch.py` is source-agnostic and can process already-authorized PDF files without contacting TDnet.
 
 ## Reopening condition
