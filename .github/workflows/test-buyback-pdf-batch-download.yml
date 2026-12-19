@@ -14,10 +14,6 @@ on:
   push:
     branches:
       - "audit/**"
-    paths:
-      - "scripts/download_buyback_candidate_pdfs.py"
-      - "tests/test_buyback_pdf_batch_download.py"
-      - ".github/workflows/test-buyback-pdf-batch-download.yml"
 
 permissions:
   contents: read
