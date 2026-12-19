@@ -27,14 +27,23 @@ with tempfile.TemporaryDirectory() as td:
  assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
  assert result["candidate_universe_rows_in"]==13
  assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
- assert next(x for x in e if x["disclosure_id"]=="8")["event_type"]=="other_self_share_related"
+ by_event={x["disclosure_id"]:x for x in e}
+ assert by_event["8"]["event_type"]=="other_self_share_related"
+ assert by_event["9"]["company_code"]=="9072"
+ assert by_event["9"]["source_company_code"]=="90720"
+ assert by_event["9"]["market_data_code"]=="90720"
+ assert by_event["1"]["company_code"]=="1234" and by_event["1"]["market_data_code"]=="12340"
  assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213"}
+ by_cohort={x["company_code"]:x for x in c}
+ assert by_cohort["9072"]["source_company_codes"]=="90720"
+ assert by_cohort["9072"]["market_data_codes"]=="90720"
  assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
  jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
  feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
  assert int(jan["resolution_candidate_cumulative"])==1 and int(jan["monthly_status_candidate_cumulative"])==0
  assert int(feb["monthly_status_candidate_cumulative"])==2
  assert jan["availability_timestamp"]=="2022-01-31 23:59:59"
+ assert jan["source_company_codes"]=="12340" and jan["market_data_codes"]=="12340"
  assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
  assert result["actual_execution_amounts_inferred"]==0
 print("PASS: every upstream candidate ID retained without title re-filtering, four alternate-title cases, no future-based cohort selection, month-end snapshots")
