@@ -91,3 +91,30 @@ assert len({r["program_id"] for r in ia if r["event_type"]=="buyback_resolution"
 assert ia_byid["853003"]["program_id"]==ia_byid["859603"]["program_id"]==ia_byid["860071"]["program_id"]==ia_byid["860100"]["program_id"]==ia_byid["865173"]["program_id"]==ia_byid["881712"]["program_id"]
 assert ia_byid["1100304"]["program_id"] is None
 print("PASS: observed Yoshicon 4-cycle and IA Group 1-cycle program linkage")
+
+
+# Source-reviewed registry is authoritative for exact anchors, completion IDs and in-period child events.
+registry = [
+ {"program_id":"P1","company_code":"52800","resolution_disclosure_id":"R1","completion_disclosure_id":"C1",
+  "period_start":"2025-05-12","period_end":"2026-03-31","source_level":"issuer PDF"},
+ {"program_id":"P2","company_code":"52800","resolution_disclosure_id":"R2","completion_disclosure_id":"",
+  "period_start":"2026-05-01","period_end":"2027-03-31","source_level":"issuer PDF"},
+ {"program_id":"P3","company_code":"75090","resolution_disclosure_id":"IA-R","completion_disclosure_id":"",
+  "period_start":"","period_end":"","source_level":"provisional_metadata_link_only"},
+]
+registered = mod.link_programs([
+ {"disclosure_id":"R1","company_code":"52800","publication_datetime":"2025-05-09T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"M1","company_code":"52800","publication_datetime":"2025-12-02T15:30:00","event_type":"tostnet_result"},
+ {"disclosure_id":"C1","company_code":"52800","publication_datetime":"2026-04-01T15:30:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け及び取得終了に関するお知らせ"},
+ {"disclosure_id":"R2","company_code":"52800","publication_datetime":"2026-04-30T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"M2","company_code":"52800","publication_datetime":"2026-11-02T15:30:00","event_type":"market_buyback_status_or_result"},
+ {"disclosure_id":"IA-R","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+], registry=registry)
+regby={r["disclosure_id"]:r for r in registered}
+assert regby["R1"]["program_id"]=="P1" and regby["R1"]["link_confidence"]=="high"
+assert regby["M1"]["program_id"]=="P1" and regby["M1"]["link_method"]=="verified_registry_period_match"
+assert regby["C1"]["program_id"]=="P1" and regby["C1"]["program_closure_signal"] is True
+assert regby["R2"]["program_id"]=="P2"
+assert regby["M2"]["program_id"]=="P2"
+assert regby["IA-R"]["program_id"]=="P3" and regby["IA-R"]["link_confidence"]=="low"
+print("PASS: source-reviewed registry identity, period matching, closure and provisional status")
