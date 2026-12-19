@@ -1,0 +1,30 @@
+name: Cross-company buyback registry validation
+
+on:
+  pull_request:
+    paths:
+      - "data/cross_company_verified_program_registry_20261219.csv"
+      - "tests/test_cross_company_buyback_registry.py"
+      - ".github/workflows/test-cross-company-buyback-registry.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "data/cross_company_verified_program_registry_20261219.csv"
+      - "tests/test_cross_company_buyback_registry.py"
+      - ".github/workflows/test-cross-company-buyback-registry.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  registry-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate cross-company registry
+        run: python tests/test_cross_company_buyback_registry.py
