@@ -61,7 +61,7 @@ def registry_match(row, registry):
     # monthly disclosure title, which is stronger than a date-window heuristic.
     title = str(row.get("title", "") or "")
     import re
-    match = re.search(r"(20\\d{2})年(\\d{1,2})月(\\d{1,2})日開催の取締役会決議分", title)
+    match = re.search(r"(20\d{2})年(\d{1,2})月(\d{1,2})日開催の取締役会決議分", title)
     if match and row.get("event_type", "") in STATUS_TYPES:
         explicit_date = f"{int(match.group(1)):04d}-{int(match.group(2)):02d}-{int(match.group(3)):02d}"
         anchored = [p for p in registry
