@@ -10,7 +10,9 @@ OUT=pathlib.Path("buyback_data"); OUT.mkdir(exist_ok=True)
 
 BUYBACK_KEYWORDS=[
  "自己株式の取得","自己株式取得","自社株買い","自己株式立会外買付",
- "ToSTNeT-3","ToSTNeT－3","自己株式の公開買付け","自己株式の取得状況"
+ "ToSTNeT-3","ToSTNeT－3","自己株式の公開買付け","自己株式の取得状況",
+ "自己株式の市場買付","立会市場における取引による自己株式の買付け",
+ "自己株式の買付状況","自己株式の買付けに関する"
 ]
 
 def request_json(day):
