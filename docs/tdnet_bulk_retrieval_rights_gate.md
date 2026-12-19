@@ -15,6 +15,16 @@
    - The official TDnet API is a paid service; a free public web interface is not equivalent to permission for bulk automated extraction.
 3. Yanoshin is treated only as a metadata/index source. Its redirect URL does not grant rights to the underlying TDnet PDF.
 
+## Licensed alternative identified (not activated)
+
+JPX launched the individual-investor J-Quants TDnet add-on on 2026-05-18. The current official product information states:
+- TDnet disclosure index, document files, and bulk index download are available as an add-on;
+- five years of historical TDnet data are included;
+- the add-on is JPY 11,000/month and requires Light or higher (Light base plan currently JPY 1,650/month);
+- the remote MCP endpoint is available across plans, including Free, and the official site describes use with supported generative-AI clients.
+
+This is a potential licensed source route, not a free route. It is not activated: the project retains the existing no-new-paid-contract / no-authentication / no-data-routing constraint. Remote MCP availability does not by itself settle whether raw TDnet documents or derived data may be persisted in external cloud workspaces or sent to a particular AI provider. Those specific uses require confirmation under the applicable terms. Free-plan market data is only two years with a 12-week delay and cannot cover the project start in April 2022.
+
 ## Operational decision
 
 Do not start a 28,912-document TDnet PDF download or automated secondary analysis until the project has documented permission covering:
