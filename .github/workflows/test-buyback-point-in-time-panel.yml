@@ -1,0 +1,32 @@
+name: Buyback point-in-time panel regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build_buyback_point_in_time_panel.py"
+      - "tests/test_buyback_point_in_time_panel.py"
+      - ".github/workflows/test-buyback-point-in-time-panel.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/build_buyback_point_in_time_panel.py"
+      - "tests/test_buyback_point_in_time_panel.py"
+      - ".github/workflows/test-buyback-point-in-time-panel.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  point-in-time-panel:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile panel builder
+        run: python -m py_compile scripts/build_buyback_point_in_time_panel.py
+      - name: Run point-in-time panel regressions
+        run: python tests/test_buyback_point_in_time_panel.py
