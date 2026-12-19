@@ -203,6 +203,17 @@ def link_programs(records, max_age_days=400, registry=None):
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
                               relation_type="program_resolution")
+                # Keep registry-backed anchors in the same active-resolution
+                # state as title-only anchors so later period-only links can
+                # detect overlap with a newer decision.
+                try:
+                    from datetime import datetime
+                    anchor_dt = datetime.fromisoformat(row["publication_datetime"])
+                    active.append({"program_id": match_value["program_id"], "date": anchor_dt,
+                                   "resolution_date": row["publication_datetime"],
+                                   "resolution_id": str(row.get("disclosure_id", "")), "closed": False})
+                except Exception:
+                    result["program_link_review_required"] = True
                 output.append(result)
                 continue
             if match_kind == "verified_registry_period_match":
@@ -257,6 +268,14 @@ def link_programs(records, max_age_days=400, registry=None):
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
                               relation_type="program_resolution")
+                try:
+                    from datetime import datetime
+                    anchor_dt = datetime.fromisoformat(row["publication_datetime"])
+                    active.append({"program_id": match_value["program_id"], "date": anchor_dt,
+                                   "resolution_date": row["publication_datetime"],
+                                   "resolution_id": str(row.get("disclosure_id", "")), "closed": False})
+                except Exception:
+                    result["program_link_review_required"] = True
                 output.append(result)
                 continue
             if match_kind == "ambiguous":
@@ -292,6 +311,25 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "period":
+                # A date-window match cannot override a newer overlapping
+                # decision in the same issuer event stream. Only an explicit
+                # canonical key or resolution-date reference can disambiguate.
+                try:
+                    from datetime import datetime
+                    published_at = datetime.fromisoformat(row["publication_datetime"])
+                    active_now = [a for a in active if not a.get("closed")
+                                  and (published_at - a["date"]).days <= max_age_days]
+                except Exception:
+                    active_now = []
+                active_ids = {str(a.get("program_id", "")) for a in active_now}
+                registry_pid = str(match_value.get("program_id", ""))
+                if active_ids and (len(active_ids) > 1 or registry_pid not in active_ids):
+                    result.update(program_id=None,
+                                  candidate_program_ids=";".join(sorted(active_ids | {registry_pid})),
+                                  link_method="ambiguous_registry_period_vs_active_resolution",
+                                  link_confidence="none", program_link_review_required=True)
+                    output.append(result)
+                    continue
                 source_level = str(match_value.get("source_level", "")).lower()
                 provisional = (
                     str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
