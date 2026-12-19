@@ -81,7 +81,31 @@ Operationally, treat the existing Stooq-derived data as **local personal-use onl
 
 This does not block local personal analysis if permitted by the applicable terms; it blocks treating the Stooq dataset as an externally shareable research data source.
 
-## 5. Buyback-specific local daily-catalog coverage audit
+## 5. Official TDnet publication-time reconciliation
+
+The official J-Quants TDnet add-on exposes the authoritative TDnet publication date/time in the index:
+- `/v2/td/list` returns `DiscNo`, `Code`, `Name`, `DiscDate`, `DiscTime`, `Title`, `DiscStatus`, `RevNo`, `DiscItems`, and `Docs`.
+- JPX/J-Quants explicitly describes `DiscDate` as the official TDnet disclosure date and `DiscTime` as the official TDnet disclosure time (JST).
+- `/v2/td/bulk` supplies a gzip CSV for the full five-year index, with the same fields and granularity as `/td/list`.
+- The index includes all TDnet disclosure categories for issuers listed on the domestic exchanges covered by J-Quants.
+- The J-Quants API does **not** provide the timestamp at which J-Quants itself made each record available. Official TDnet publication time and downstream vendor availability time must remain separate fields.
+- Same-DiscNo revisions/deletions overwrite the current index row with `DiscStatus=revision/delete`; older pre-revision values and full revision history are not provided. New disclosure documents generally receive a new DiscNo.
+
+This is the preferred way to validate the Yanoshin third-party `publication_datetime` used by the current PIT build. It is stronger than comparing two Yanoshin runs. The five-year rolling window currently includes the project start (2022-04); that oldest portion will begin aging out around April 2027. If the account already has the TDnet add-on, the official bulk index should be acquired and archived locally before that window expires. No API key was requested or stored, no connection was attempted, and no plan was changed.
+
+A local-only comparator was added:
+- `scripts/audit_tdnet_official_index.py`
+- Input: official J-Quants `/td/bulk` CSV/JSON export and the existing Yanoshin all-disclosures CSV.
+- Exact match key: normalized code + publication date + normalized title, multiset-aware.
+- Outputs: official-only, third-party-only, timestamp differences, ambiguous multiplicities, fuzzy-title diagnostics, and buyback-title subsets.
+- Fuzzy matches are diagnostic only and are never auto-linked.
+- The tool performs no network calls and writes only to the caller's local output directory.
+
+Synthetic regression run `50506734441` — PASS. It covers exact match, one-minute timestamp difference, official-only/third-party-only rows, fuzzy title diagnostics, duplicates, revision/delete states, date-only rows, JSON/CSV inputs, and source immutability.
+
+**Acceptance boundary:** an official `DiscDate/DiscTime` match validates the event's official publication timestamp; it does not establish the time Yanoshin or J-Quants exposed the record to their own API clients. For strategy entry, use the official publication time plus a separately defined conservative execution rule (e.g. next executable market session); do not infer vendor availability from the index timestamp.
+
+## 6. Buyback-specific local daily-catalog coverage audit
 
 A separate read-only script, `scripts/audit_buyback_daily_catalog.py`, is now available for local execution against the existing SQLite daily catalog. It accepts the `issuer_cohort.csv` from the clean full-universe artifact and:
 - enumerates candidate market-data codes (currently 2,395);
@@ -98,7 +122,7 @@ Synthetic regression run `50496553485` passed: direct-series match, missing-seri
 `existing user-local catalog.sqlite3 path (recorded in the private Drive handoff)`
 using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No DB copy or raw prices should be uploaded to GitHub/Drive/ChatGPT. Return only the metadata-only audit output if its source terms permit sharing.
 
-## 6. Current execution status
+## 7. Current execution status
 
 - Dynamic point-in-time universe builder: implemented.
 - Synthetic no-lookahead regression: PASS (GitHub Actions run 50450039592).
@@ -107,6 +131,6 @@ using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No 
 - Data acquisition: not run.
 - Market-data backtest: not started.
 
-## 7. Next gate
+## 8. Next gate
 
 Before any acquisition, establish the user's current J-Quants plan and whether the account's data rights permit local processing and the intended retention/analysis workflow. Never request or store the API key in chat. If access is confirmed, the key should remain in a local environment variable on the user's PC.
