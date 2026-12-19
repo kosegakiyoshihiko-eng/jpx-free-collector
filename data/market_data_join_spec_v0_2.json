@@ -5,14 +5,14 @@
   "as_of": "2026-11-30",
   "universe": {
     "all_issuers_with_self_share_title_as_of_cutoff": 3074,
-    "disclosure_events_as_of_cutoff": 44092,
-    "unique_disclosure_ids": 44092,
-    "dynamically_eligible_issuers_as_of_cutoff": 1609,
-    "dynamically_eligible_events_at_or_after_eligibility": 27410,
-    "pre_eligibility_events_excluded_from_signal_use": 16682,
-    "additional_issuers_eligible_only_after_cutoff_by_2026_12_19": 14,
+    "disclosure_events_as_of_cutoff": 44096,
+    "unique_disclosure_ids": 44096,
+    "dynamically_eligible_issuers_as_of_cutoff": 1611,
+    "dynamically_eligible_events_at_or_after_eligibility": 27426,
+    "pre_eligibility_events_excluded_from_signal_use": 16670,
+    "additional_issuers_eligible_only_after_cutoff_by_2026_12_19": 13,
     "eligibility_rule": "At each actual publication timestamp: resolution_candidate >= 1 AND (monthly_status_candidate >= 2 OR combined ToSTNeT announcement/result >= 2).",
-    "selection_method": "Sequential event-time eligibility. No issuer is retroactively eligible before the timestamp at which the rule first becomes true.",
+    "selection_method": "Sequential event-time eligibility. No issuer is retroactively eligible before the timestamp at which the rule first becomes true. This is an issuer-level title-activity screen, not program-level linkage or PDF-confirmed buyback classification. The expanded broad-title screen adds four alternate-title resolution notices, increasing cutoff events by four and eligible issuers by two versus the narrower prior predicate.",
     "caveat": "All event classifications are title-metadata screens only. They are not PDF-confirmed buyback events or verified actual execution amounts."
   },
   "correction_to_previous_panel": {
@@ -43,7 +43,7 @@
     "market_cap_definition": "Use valuation MktCap in million yen, calculated with shares excluding treasury stock. Do not mix with any OHLC-side market-cap field based on shares including treasury stock.",
     "daily_price_fields": "Preserve raw O/H/L/C/Vo/Va and AdjFactor/AdjO/AdjH/AdjL/AdjC/AdjVo. Adjusted history may be recalculated retroactively after corporate actions; use raw fields for contemporaneous execution-price comparisons and adjusted series only for properly normalized return calculations.",
     "historical_master_limitations": "Historical daily snapshots can retrieve delisted issuers for dates when they were listed. The API does not provide listing/delisting dates or predecessor/successor company lineage; derive date snapshots and maintain separate code/name/merger lineage.",
-    "valuation_availability": "Financial disclosure values are generally reflected from the next business day. Exact per-record availability timestamps and historical API vintages are not provided; use conservative next-business-day availability and archive retrieval vintages."
+    "valuation_availability": "J-Quants /equities/valuation is normally updated around 16:30 JST daily and uses the valuation date closing price. Financial-results disclosures are generally reflected from the next business day. Exact per-record J-Quants availability timestamps and historical API vintages are not provided. For an event on date D, use only valuation rows dated strictly before D; never use the event-date row. A prior-session row is estimated to be available around 16:30 on its own date, but exact availability is not proven."
   },
   "plan_gate": {
     "required_start_date": "2022-01-01",
@@ -67,13 +67,15 @@
     "prior_ircs_report": "IRCS-JP-SESSION-PULSE-01 and IRCS-JQUANTS-REMOTE-MCP evaluation note the personal-use limitation, deletion after cancellation, and uncertainty around processed data and external AI services.",
     "rule": "Do not route J-Quants raw data or derived row-level data through J-Quants Remote MCP into ChatGPT/Work Cloud, and do not upload data files to GitHub/Drive/ChatGPT, until JPXI confirms in writing what local processing, derived aggregates, external AI analysis, and retention are permitted.",
     "safer_candidate_path": "Local PC-only API/CLI processing, with API key in environment variables and raw data stored only in a user-controlled local folder. This is a candidate architecture, not a confirmed legal interpretation.",
-    "current_chat_connection": "No J-Quants API/MCP action or authenticated connection is exposed in this ChatGPT session; no credentials were requested or handled."
+    "current_chat_connection": "No J-Quants API/MCP action or authenticated connection is exposed in this ChatGPT session; no credentials were requested or handled.",
+    "official_tdnet_timestamp_gate": "J-Quants TDnet add-on is Light-or-higher and costs JPY 11,000/month including tax; account status unknown. No purchase or upgrade. Five-year bulk index window begins expiring for 2022-04 project data around April 2027."
   },
   "backtest_protocol": {
-    "event_time": "Actual public disclosure timestamp; a signal after market close is first executable next trading session.",
+    "event_time": "Use official TDnet DiscDate/DiscTime (JST) when available; third-party publication_datetime is a proxy until officially reconciled. A next-session-open baseline is a conservative delayed-entry policy, not necessarily the first executable price for pre-close disclosures. Minute-only timestamps at the close boundary remain execution-ambiguous.",
     "monthly_panel": "Month-end snapshot only after the last calendar day; exclude incomplete months.",
     "entry_sensitivity": [
-      "next session open",
+      "next session open (conservative baseline; not claimed as first executable)",
+      "same-day post-release executable price only if official timestamp and intraday data are verified",
       "next session VWAP if independently available",
       "next session close"
     ],
@@ -97,7 +99,8 @@
     ],
     "validation": "Expanding/rolling time-series split; train-only standardization; no random split; no future-conditioned universe membership.",
     "costs": "Fees, spread, slippage, turnover, ADV participation and capacity.",
-    "multiple_testing": "Pre-register primary hypotheses, record every tested variant, and correct p-values."
+    "multiple_testing": "Pre-register primary hypotheses, record every tested variant, and correct p-values.",
+    "horizon_pre_registration_status": "UNRESOLVED: a separate progress report also lists 1, 5, 20, 60, 120, 252. Freeze one primary horizon set before any return calculation; do not test both without recording multiple-testing correction."
   },
   "outputs": {
     "event_panel": "buyback_point_in_time_event_panel_asof_20261130.csv",
