@@ -159,7 +159,8 @@ def link_programs(records, max_age_days=400, registry=None):
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
                     "actual_amount_unverified", "actual_shares_unverified",
-                    "monthly_actuals_unverified"
+                    "monthly_actuals_unverified", "title_metadata_candidate_only",
+                    "candidate_unverified"
                 ))
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_resolution_anchor",
                               link_confidence="low" if provisional else "high",
@@ -178,7 +179,8 @@ def link_programs(records, max_age_days=400, registry=None):
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
                     "actual_amount_unverified", "actual_shares_unverified",
-                    "monthly_actuals_unverified"
+                    "monthly_actuals_unverified", "title_metadata_candidate_only",
+                    "candidate_unverified"
                 ))
                 result.update(program_id=match_value["program_id"],
                               link_method="explicit_resolution_date_in_title",
@@ -194,7 +196,8 @@ def link_programs(records, max_age_days=400, registry=None):
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
                     "actual_amount_unverified", "actual_shares_unverified",
-                    "monthly_actuals_unverified"
+                    "monthly_actuals_unverified", "title_metadata_candidate_only",
+                    "candidate_unverified"
                 ))
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
                               link_confidence="low" if provisional else "high",
@@ -215,8 +218,12 @@ def link_programs(records, max_age_days=400, registry=None):
                 overlap = [p for p in active if p["closed"] is False]
                 rid = str(row.get("disclosure_id", ""))
                 pid = _program_id(company, rid)
-                result.update(program_id=pid, link_method="resolution_anchor",
-                              link_confidence="high", program_link_review_required=False,
+                # A title-screened resolution is only a candidate anchor.
+                # It becomes high-confidence only when registry_match() found
+                # an issuer/PDF-reviewed canonical registry entry above.
+                result.update(program_id=pid, candidate_program_id=pid,
+                              link_method="title_candidate_resolution_anchor",
+                              link_confidence="low", program_link_review_required=True,
                               relation_type="program_resolution")
                 if overlap:
                     result["overlapping_active_programs"] = [p["program_id"] for p in overlap]
