@@ -37,6 +37,12 @@ def normalize_code(value):
         return code[:4]
     return code
 
+def market_data_code(value):
+    code = str(value or "").strip().upper()
+    if len(code) == 4 and code.isdigit():
+        return code + "0"
+    return code
+
 def classify(title):
     t = title or ""
     if "訂正" in t: return "correction"
@@ -116,6 +122,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "company_name", "title", "document_url")}
             out["source_company_code"] = row["_source_company_code"]
             out["normalized_company_code"] = row["_normalized_company_code"]
+            out["market_data_code"] = market_data_code(row["_source_company_code"])
             out.update({
                 "event_type": et,
                 "availability_timestamp": dt.isoformat(sep=" "),
@@ -133,7 +140,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
         if eligible_dt:
             eligibility_rows.append({
                 "company_code": code, "normalized_company_code": normalize_code(code),
-                "company_name": company_name,
+                "market_data_code": market_data_code(code), "company_name": company_name,
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" "),
                 "eligibility_trigger_disclosure_id": trigger_id,
                 "resolution_count_at_eligibility": eligibility_counts["resolution"],
@@ -153,6 +160,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             eligible_asof = eligible_dt is not None and eligible_dt <= asof
             monthly_rows.append({
                 "company_code": code, "normalized_company_code": normalize_code(code),
+                "market_data_code": market_data_code(code),
                 "company_name": company_name, "snapshot_month": ym,
                 "available_at": asof.isoformat(sep=" "),
                 "cumulative_resolution_count": running["resolution_candidate"],
