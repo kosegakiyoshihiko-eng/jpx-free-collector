@@ -95,13 +95,17 @@ jobs:
           }, ensure_ascii=False, indent=2))
           PY
       - name: Build lossless candidate PIT event and issuer-month panels
+        env:
+          CUTOFF_MONTH: ${{ inputs.cutoff_month || '2026-11' }}
         run: |
           mkdir -p output/lossless_panel
           python scripts/build_buyback_point_in_time_panel.py \
             --input source/tdnet_buyback_candidates.csv \
             --cohort output/lossless_panel/issuer_cohort.csv \
             --events output/lossless_panel/disclosure_events.csv \
-            --monthly output/lossless_panel/issuer_monthly_panel.csv
+            --monthly output/lossless_panel/issuer_monthly_panel.csv \
+            --monthly-dense output/lossless_panel/issuer_monthly_panel_dense.csv \
+            --cutoff-month "$CUTOFF_MONTH"
       - name: Build sequential PIT eligibility universe through cutoff
         env:
           CUTOFF_MONTH: ${{ inputs.cutoff_month || '2026-11' }}
@@ -134,6 +138,7 @@ jobs:
           loss_events = read("output/lossless_panel/disclosure_events.csv")
           cohorts = read("output/lossless_panel/issuer_cohort.csv")
           loss_months = read("output/lossless_panel/issuer_monthly_panel.csv")
+          loss_dense_months = read("output/lossless_panel/issuer_monthly_panel_dense.csv")
           pit_events = read("output/sequential_pit/pit_events.csv")
           elig = read("output/sequential_pit/issuer_eligibility.csv")
           pit_months = read("output/sequential_pit/issuer_monthly_eligibility.csv")
@@ -148,6 +153,40 @@ jobs:
           assert all(r["source_company_code"] and r["market_data_code"] for r in loss_events)
           assert all(r["classification_status"] == "title_metadata_screen_only_not_pdf_verified" for r in loss_events)
           cutoff = os.environ["CUTOFF_MONTH"]
+          # Dense candidate issuer-month panel must contain every month from the
+          # issuer's first candidate event through the last complete month,
+          # including zero-event months; no partial current month is admitted.
+          loss_by_code = defaultdict(list)
+          for r in loss_events:
+              if r["event_month"] <= cutoff:
+                  loss_by_code[r["company_code"]].append(r)
+          dense_keys = [(r["company_code"], r["snapshot_month"]) for r in loss_dense_months]
+          assert len(dense_keys) == len(set(dense_keys))
+          dense_by_key = {(r["company_code"], r["snapshot_month"]): r for r in loss_dense_months}
+          expected_dense_rows = 0
+          for code, rows in loss_by_code.items():
+              first = min(r["event_month"] for r in rows)
+              y, m = map(int, first.split("-"))
+              ey, em = map(int, cutoff.split("-"))
+              while (y, m) <= (ey, em):
+                  ym = f"{y:04d}-{m:02d}"
+                  expected_dense_rows += 1
+                  snap = dense_by_key.get((code, ym))
+                  assert snap is not None, (code, ym, "missing dense issuer-month")
+                  assert snap["available_at"].endswith("23:59:59")
+                  assert snap["month_complete"] == "true"
+                  assert snap["snapshot_cutoff_month"] == cutoff
+                  assert snap["availability_timestamp_verification_status"] == "not_independently_verified_against_official_TDnet_history"
+                  month_rows = [r for r in rows if r["event_month"] == ym]
+                  assert int(snap["candidate_event_count_month"]) == len(month_rows)
+                  assert int(snap["candidate_event_count_cumulative"]) == sum(1 for r in rows if r["event_month"] <= ym)
+                  assert str(snap["has_candidate_disclosure_month"]).lower() == str(bool(month_rows)).lower()
+                  if not month_rows:
+                      assert int(snap["candidate_event_count_month"]) == 0
+                  m += 1
+                  if m == 13: y, m = y + 1, 1
+          assert len(loss_dense_months) == expected_dense_rows
+          assert all(r["snapshot_month"] <= cutoff for r in loss_dense_months)
           cutoff_dt = datetime.strptime(cutoff, "%Y-%m")
           cutoff_end = datetime(cutoff_dt.year, cutoff_dt.month, 1, 23, 59, 59)
           import calendar
@@ -258,6 +297,9 @@ jobs:
               "lossless_candidate_id_coverage": "100%",
               "lossless_issuers": len(cohorts),
               "lossless_issuer_month_rows": len(loss_months),
+              "lossless_dense_issuer_month_rows": len(loss_dense_months),
+              "lossless_dense_panel_cutoff": cutoff,
+              "lossless_dense_zero_event_month_rows": sum(1 for r in loss_dense_months if r["has_candidate_disclosure_month"] == "false"),
               "sequential_pit_cutoff": cutoff,
               "broad_self_share_source_rows_all_history": sum(1 for r in all_source if pit_builder.is_candidate_title(r.get("title", ""))),
               "broad_self_share_issuers_all_history": len(all_by_code),
@@ -301,7 +343,7 @@ jobs:
               actual = hashlib.sha256(path.read_bytes()).hexdigest()
               assert actual == expected, (rel, expected, actual)
               checked += 1
-          assert checked == 8, f"unexpected output hash count: {checked}"
+          assert checked == 9, f"unexpected output hash count: {checked}"
           print(f"PASS: {checked} generated outputs independently re-hashed; no self-reference")
           PY
       - uses: actions/upload-artifact@v4
