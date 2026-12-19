@@ -9,7 +9,10 @@ required = (
     'artifact_storage_status:',
     'artifact_storage_reference:',
     'BLOCKED: JPX bulk retrieval requires written permission or a valid license reference.',
-    'BLOCKED: GitHub Actions artifact storage/transfer requires separate written permission or license coverage.',
+    'BLOCKED: confirm private owner-only storage and provide an access-control reference.',
+    'REPO_PRIVATE="$(gh api "repos/$REPOSITORY" --jq \'.private\')"',
+    'if [ "$REPO_PRIVATE" != "true" ]; then',
+    'if [ "$GITHUB_ACTOR" != "$GITHUB_REPOSITORY_OWNER" ]; then',
     'name: Preserve candidate CSV for worker jobs',
     'name: Upload PDF batch and failure ledger',
     'retention-days: 30',
@@ -25,9 +28,9 @@ for item in required:
     assert item in workflow, f"workflow safety contract missing: {item}"
 
 assert workflow.index("Enforce written JPX permission or license gate") < workflow.index(
-    "Enforce separate GitHub artifact storage and transfer rights gate"
+    "Enforce private owner-only GitHub storage gate"
 )
-assert workflow.index("Enforce separate GitHub artifact storage and transfer rights gate") < workflow.index(
+assert workflow.index("Enforce private owner-only GitHub storage gate") < workflow.index(
     "Preserve candidate CSV for worker jobs"
 )
 assert workflow.index("Upload PDF batch and failure ledger") < workflow.index(
@@ -37,8 +40,10 @@ assert workflow.index('RESUME_MANIFEST="$(find resume -type f -name batch_manife
     'cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/'
 )
 assert 'default: "not_confirmed"' in workflow
+assert 'owner_only_confirmed' in workflow
+assert 'separate written permission or license coverage' not in workflow
 assert 'candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs' in downloader
 assert 'resume ledger identity mismatch' in downloader
 assert 'incomplete resume state' in downloader
 
-print("PASS: PDF workflow requires independent retrieval and GitHub artifact-storage approvals; batch/processing/upload failures cannot be reported as success")
+print("PASS: PDF workflow requires JPXI retrieval rights plus private owner-only GitHub storage; resume ledgers are snapshot/hash-bound; batch/processing/upload failures cannot be reported as success")
