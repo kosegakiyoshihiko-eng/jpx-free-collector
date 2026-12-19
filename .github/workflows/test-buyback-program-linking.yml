@@ -5,6 +5,8 @@ on:
     paths:
       - "scripts/link_buyback_programs.py"
       - "tests/test_buyback_program_linking.py"
+      - "scripts/enrich_buyback_monthly_metadata.py"
+      - "tests/test_buyback_monthly_metadata_enrichment.py"
       - ".github/workflows/test-buyback-program-linking.yml"
   push:
     branches:
@@ -26,7 +28,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile program linker
-        run: python -m py_compile scripts/link_buyback_programs.py
+      - name: Compile program linker and monthly metadata enrichment
+        run: python -m py_compile scripts/link_buyback_programs.py scripts/enrich_buyback_monthly_metadata.py tests/test_buyback_program_linking.py tests/test_buyback_monthly_metadata_enrichment.py
       - name: Test program linkage and ambiguity handling
         run: python tests/test_buyback_program_linking.py
+      - name: Test exact-ID monthly metadata enrichment
+        run: python tests/test_buyback_monthly_metadata_enrichment.py
