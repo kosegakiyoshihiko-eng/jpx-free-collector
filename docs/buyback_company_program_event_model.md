@@ -80,6 +80,42 @@ Regression evidence on the current audit branch:
 - `50492614485`: downloader, extraction/OCR, event admission, program-event and PIT regression suite — PASS.
 - `50492614514`: PDF processing plus fail-closed holdout rights-gate regression — PASS.
 
+## 2026-12-19 full-universe build from immutable TDnet metadata
+
+The full metadata artifact `50482654835` was downloaded and independently re-hashed. The all-disclosure CSV, candidate CSV, manifest, daily audit and progress records reconcile:
+- 390,289 all-disclosure rows / 390,289 unique IDs;
+- 28,912 candidate rows / 28,912 unique IDs, all a subset of the all-disclosure IDs;
+- 1,231 queried weekdays, zero error days, and 367 disclosures on 2026-12-18;
+- all three source CSV/JSONL SHA-256 values match the artifact manifest.
+
+The lossless candidate panel was built from the 28,912-row candidate CSV:
+- 28,912/28,912 disclosure IDs retained (100%);
+- 2,395 issuer-code groups;
+- 22,068 issuer-month rows;
+- 0 duplicate disclosure IDs.
+
+A separate broad issuer-level self-share activity screen was built from the full 390,289-row all-disclosure CSV, not from the narrower buyback candidate CSV. This distinction is intentional:
+- broad title screen through 2026-11-30: 44,096 events / 3,074 issuer codes;
+- sequential issuer-level eligibility by 2026-11-30: 1,611 issuers;
+- monthly eligibility snapshots: 125,357 rows;
+- full history through 2026-12-18: 44,716 broad self-share-related rows / 3,087 issuer codes.
+
+The previous report's 44,092 events / 1,609 eligible issuers used the narrower predicate `"自己株式" in title OR "自社株" in title`. The expanded screen adds exactly four alternate-title resolution notices:
+- 947992 ニッコンHD;
+- 1020511 大運;
+- 1086452 ケイブ;
+- 1253935 レシップHD.
+
+These four rows increase the broad PIT screen from 44,092 to 44,096 and the sequentially eligible issuer count from 1,609 to 1,611 (the additional qualifying issuers are 93630 and 72130). This is a deliberate coverage expansion, not an unexplained artifact discrepancy. The four notices remain candidate events pending PDF verification.
+
+A full-history source-name alias timeline was generated: 3,237 observed name episodes, with 146 issuer codes showing multiple source-name variants. These are TDnet/index display-name variants; they are not proof of legal-name changes, mergers, or successor relationships. Code remains the grouping key and no issuer succession is inferred.
+
+A further PIT display issue was corrected: prior monthly snapshots and eligibility rows could use the modal company name from the entire future history. Outputs now use the last nonblank issuer name observed by the relevant event or month-end, and preserve its as-of timestamp. The cohort's descriptive display name is the first observed name, with observed variants retained separately.
+
+**PIT qualification:** structural no-future-use checks pass against the third-party index timestamps. The source is Yanoshin's third-party TDnet index; exact publication-time provenance has not yet been independently verified against official TDnet historical records. Accordingly this is `STRUCTURAL_PASS_ON_THIRD_PARTY_TIMESTAMPS`, not final G6 acceptance.
+
+The full-universe QA artifact records title-only classification and explicitly leaves actual buyback classification and alpha validation unproven. The generated artifacts are retained in GitHub Actions run `50494778191`; its SHA manifest was found to include a self-referential empty-file hash. The workflow has been corrected to exclude `SHA256SUMS` from its own manifest and independently verify all eight generated outputs; use the rerun artifact, not the earlier manifest, as the integrity reference.
+
 ## Entity model
 
 ### Company
