@@ -97,6 +97,9 @@ def load_resume_ledger(output_dir: Path, candidate_sha: str, candidate_rows: lis
         raise ValueError("resume candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs")
     if manifest.get("candidate_rows_total") != len(candidate_rows):
         raise ValueError("resume candidate row count mismatch; refusing to reuse cached PDFs")
+    ledger_bytes = ledger_path.read_bytes()
+    if manifest.get("results_csv_sha256") != sha256_bytes(ledger_bytes):
+        raise ValueError("resume result ledger SHA-256 mismatch; refusing to reuse cached PDFs")
     with ledger_path.open(encoding="utf-8-sig", newline="") as f:
         prior_rows = list(csv.DictReader(f))
     prior_by_index = {}
@@ -241,7 +244,7 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
     for row in results:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
     manifest = {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_csv": candidate_csv.name,
         "candidate_csv_sha256": candidate_sha,
@@ -260,8 +263,6 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
         "authorization_reference": authorization_reference,
         "classification_policy": "title candidate only; PDF acquisition does not establish a confirmed buyback"
     }
-    (output_dir / "batch_manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     with (output_dir / "results.jsonl").open("w", encoding="utf-8") as f:
         for row in results:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -270,6 +271,10 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
             writer = csv.DictWriter(f, fieldnames=list(results[0]))
             writer.writeheader()
             writer.writerows(results)
+    ledger_path = output_dir / "results.csv"
+    manifest["results_csv_sha256"] = sha256_bytes(ledger_path.read_bytes()) if ledger_path.is_file() else ""
+    (output_dir / "batch_manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
     return manifest
 
 
