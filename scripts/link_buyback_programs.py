@@ -372,7 +372,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 if overlap:
                     result["overlapping_active_programs"] = [p["program_id"] for p in overlap]
                     result["program_link_review_required"] = True
-                    result["link_confidence"] = "medium"
+                    result["link_confidence"] = "low"
                 active.append({"program_id": pid, "resolution_date": row.get("publication_datetime", ""),
                                "resolution_id": rid, "closed": False})
                 output.append(result)
