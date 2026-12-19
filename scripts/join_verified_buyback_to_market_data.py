@@ -23,6 +23,15 @@ def as_date(value):
     return date.fromisoformat(str(value)[:10])
 
 
+def market_data_code(value):
+    code = str(value or "").strip().upper()
+    return code + "0" if len(code) == 4 and code.isdigit() else code
+
+
+def event_market_data_code(event):
+    return market_data_code(event.get("market_data_code") or event.get("company_code"))
+
+
 def positive_float(value, field):
     try:
         x = float(str(value).replace(",", ""))
@@ -44,27 +53,44 @@ def unique_index(rows, keys, label):
 
 
 def build_join(events, prices, valuations, max_mcap_age_days=7):
-    price_index = unique_index(prices, ("company_code", "date"), "price")
-    valuation_index = unique_index(valuations, ("company_code", "date"), "valuation")
+    price_index = {}
+    for row in prices:
+        code = market_data_code(row.get("company_code"))
+        key = (code, row["date"])
+        if key in price_index:
+            raise ValueError(f"duplicate price key: {key}")
+        price_index[key] = row
+    valuation_index = {}
+    for row in valuations:
+        code = market_data_code(row.get("company_code"))
+        key = (code, row["date"])
+        if key in valuation_index:
+            raise ValueError(f"duplicate valuation key: {key}")
+        valuation_index[key] = row
+
     price_dates = {}
     for row in prices:
-        price_dates.setdefault(row["company_code"], []).append(as_date(row["date"]))
+        code = market_data_code(row.get("company_code"))
+        price_dates.setdefault(code, []).append(as_date(row["date"]))
     for code in price_dates:
         price_dates[code] = sorted(set(price_dates[code]))
 
     valuations_by_code = {}
     for row in valuations:
-        valuations_by_code.setdefault(row["company_code"], []).append(row)
+        code = market_data_code(row.get("company_code"))
+        valuations_by_code.setdefault(code, []).append(row)
     for code in valuations_by_code:
         valuations_by_code[code].sort(key=lambda r: as_date(r["date"]))
 
     results = []
-    for event in sorted(events, key=lambda r: (r["publication_datetime"], r["company_code"], r.get("disclosure_id", ""))):
+    for event in sorted(events, key=lambda r: (r["publication_datetime"], event_market_data_code(r), r.get("disclosure_id", ""))):
         event_date = as_date(event["publication_datetime"])
+        code = event_market_data_code(event)
         row = {
             "disclosure_id": event.get("disclosure_id", ""),
             "program_id": event.get("program_id", ""),
-            "company_code": event["company_code"],
+            "company_code": event.get("company_code", ""),
+            "market_data_code": code,
             "publication_datetime": event["publication_datetime"],
             "event_date": event_date.isoformat(),
             "period_actual_amount_yen": event.get("period_actual_amount_yen", ""),
@@ -88,7 +114,6 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
             results.append(row)
             continue
         amount = positive_float(event["period_actual_amount_yen"], "period_actual_amount_yen")
-        code = event["company_code"]
 
         eligible_caps = [v for v in valuations_by_code.get(code, []) if as_date(v["date"]) < event_date]
         if not eligible_caps:
