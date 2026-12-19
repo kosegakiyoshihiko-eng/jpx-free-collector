@@ -1,6 +1,12 @@
 name: Build full historical TDnet disclosure metadata database
 
 on:
+  push:
+    branches: ["audit/fix-buyback-title-keywords"]
+    paths:
+      - "scripts/collect_tdnet_buybacks.py"
+      - "tests/test_tdnet_final_checkpoint.py"
+      - ".github/workflows/collect-tdnet-buybacks.yml"
   workflow_dispatch:
     inputs:
       start_date:
