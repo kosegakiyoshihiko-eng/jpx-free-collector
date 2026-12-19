@@ -67,6 +67,40 @@ jobs:
         run: PYTHONPATH=scripts python tests/test_buyback_manual_audit_30.py
       - name: Independently audit remaining 20 source PDFs (50 total)
         run: PYTHONPATH=scripts python tests/test_buyback_manual_audit_remaining20.py
+      - name: Write source-ground-truth validation summary
+        if: success()
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("buyback_holdout")
+          source = json.loads((root / "summary.json").read_text(encoding="utf-8"))
+          rows = json.loads((root / "holdout_results.json").read_text(encoding="utf-8"))
+          ids = [str(row["id"]) for row in rows]
+          companies = {str(row["company_code"]) for row in rows}
+          if len(rows) != 50 or len(set(ids)) != 50 or len(companies) != 50:
+              raise SystemExit(f"holdout sample integrity failed: rows={len(rows)}, unique_ids={len(set(ids))}, companies={len(companies)}")
+          result = {
+              "status": "SOURCE_PDF_GOLDEN_AUDIT_PASS",
+              "sample_pdfs": len(rows),
+              "unique_companies": len(companies),
+              "failed_downloads": source.get("failed_documents"),
+              "ocr_assisted_pdfs": sum(bool(row.get("ocr_used")) for row in rows),
+              "manual_ground_truth_documents": 50,
+              "manual_audit_groups": {
+                  "test_buyback_manual_audit.py": 10,
+                  "test_buyback_edge_audit.py": 10,
+                  "test_buyback_manual_audit_30.py": 10,
+                  "test_buyback_manual_audit_remaining20.py": 20
+              },
+              "scope": "50 source-PDF golden cases passed; this does not establish full 28,912-candidate coverage or universal parser accuracy.",
+              "source_collection_summary_status": source.get("status")
+          }
+          (root / "parser_validation_summary.json").write_text(
+              json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
+          )
+          print(json.dumps(result, ensure_ascii=False, indent=2))
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
