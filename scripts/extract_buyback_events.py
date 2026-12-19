@@ -147,7 +147,7 @@ def extract_event(title,text):
         # Main result section ends before reference/board-resolution material.
         sec=_section(text,["取得の内容","取得状況","取得結果","取得終了について"],["（参考）","(参考)","（ご参考）","(ご参考)","ご参考","以上"])
         shares=_number_after(sec,["取得した株式の総数","取得した総数","買付株式数","取得株式数"],"shares")
-        amount=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価格の総額","取得総額","取得価額","取得価格"],"amount")
+        amount=_number_after(sec,["株式の取得価額の総額","株式取得価額の総額","取得価額の総額","取得価格の総額","取得総額","買付総額","取得価額","取得価格"],"amount")
         out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported",
                    actual_shares=shares,actual_amount_yen=amount,
                    review_required=not bool(shares and amount))
