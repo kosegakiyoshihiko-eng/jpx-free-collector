@@ -1,3 +1,17 @@
+import argparse
+
+# This script downloads source PDFs from TDnet. It must fail closed unless
+# written JPXI permission or a valid license has been obtained and referenced.
+_auth_parser = argparse.ArgumentParser()
+_auth_parser.add_argument("--authorization-confirmed", action="store_true")
+_auth_parser.add_argument("--authorization-reference", default="")
+_auth_args = _auth_parser.parse_args()
+if not _auth_args.authorization_confirmed or not _auth_args.authorization_reference.strip():
+    raise SystemExit(
+        "BLOCKED: TDnet holdout PDF retrieval requires written JPXI permission "
+        "or a valid license reference."
+    )
+
 import json, pathlib, urllib.request, urllib.parse, time, hashlib, csv
 import pymupdf, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
