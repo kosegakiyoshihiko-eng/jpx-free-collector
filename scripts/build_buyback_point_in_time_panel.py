@@ -7,7 +7,7 @@ buyback facts.
 """
 import argparse,calendar,csv,pathlib,re
 from collections import defaultdict,Counter
-EVENT_TYPES=("resolution_candidate","monthly_status_candidate","tostnet_announcement","tostnet_result","correction","cancellation","treasury_share_disposal","preferred_share_redemption","tender_offer_or_application","other_buyback_related_review","other_self_share_related")
+EVENT_TYPES=("resolution_candidate","monthly_status_candidate","tostnet_announcement","tostnet_result","correction","cancellation","treasury_share_disposal","preferred_share_redemption","tender_offer_announcement","tender_offer_result","tender_offer_or_application","other_buyback_related_review","other_self_share_related")
 def normalize_code(value):
  c=str(value or "").strip()
  return c[:4] if len(c)==5 and c.endswith("0") and c[:4].isdigit() else c
@@ -23,7 +23,9 @@ def classify_title(title):
  if re.search(r"[A-ZＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ]種優先株式",t) and ("取得条項" in t or "金銭対価" in t):return "preferred_share_redemption"
  if any(x in t for x in ("社員持株会","譲渡制限付株式","株式報酬","第三者割当による自己株式の処分")):return "treasury_share_disposal"
  if "ToSTNeT" in t or "ＴｏＳＴＮｅＴ" in t:return "tostnet_result" if "結果" in t else "tostnet_announcement"
- if "公開買付" in t:return "tender_offer_or_application"
+ if "公開買付" in t and "結果" in t:return "tender_offer_result"
+ if "公開買付" in t and "自己株式の取得" in t and "及び" in t:return "resolution_candidate"
+ if "公開買付" in t:return "tender_offer_announcement"
  if any(x in t for x in ("取得に係る事項の決定","取得にかかる事項の決定","取得に関する事項の決定","自己株取得に係る事項の決定","取得枠")) and any(x in t for x in ("取得","買付")):return "resolution_candidate"
  if any(x in t for x in ("市場買付","市場買い付け","取得状況","買付状況","取得結果","取得終了","取得完了","取得状況（途中経過）")):return "monthly_status_candidate"
  if "消却" in t:return "cancellation"
