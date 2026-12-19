@@ -13,6 +13,7 @@ import shutil
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+import platform
 
 import pymupdf
 from classify_buyback_disclosures import classify
@@ -104,6 +105,10 @@ def process_batch(batch_dir, ocr_fn=None):
             "pdf_path": row.get("pdf_path", ""),
             "pdf_sha256_expected": row.get("pdf_sha256", ""),
             "parser_version": PARSER_VERSION,
+        "runtime_versions": {
+            "python": platform.python_version(),
+            "pymupdf": getattr(pymupdf, "VersionBind", "unknown"),
+        },
         }
         if row.get("status") not in {"downloaded", "cached"}:
             result = {**base, "processing_status": "not_downloaded",
@@ -130,7 +135,7 @@ def process_batch(batch_dir, ocr_fn=None):
                 try:
                     ocr_result = (ocr_fn or default_ocr)(pdf_path)
                     text = ocr_result.get("text", "")
-                    ocr_meta = {k: ocr_result.get(k) for k in ("engine", "languages", "dpi", "psm")}
+                    ocr_meta = {k: ocr_result.get(k) for k in ("engine", "tesseract_version", "languages", "dpi", "psm")}
                     processing_status = "ocr_extracted" if text.strip() else "unreadable"
                 except Exception as exc:
                     processing_status = "ocr_unavailable"
@@ -235,6 +240,7 @@ def process_batch(batch_dir, ocr_fn=None):
             "classifier": module_hash(__import__("classify_buyback_disclosures")),
             "event_extractor": module_hash(__import__("extract_buyback_events")),
             "field_parser": module_hash(__import__("parse_buyback_fields")),
+            "ocr_engine": module_hash(__import__("ocr_buyback_pdf")),
         },
         "policy": "Only extracted actual-result values with matching classifier evidence and no review flag are ACTUAL_CANDIDATE. All other uncertain records remain segregated.",
     }
