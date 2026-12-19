@@ -1,0 +1,20 @@
+name: Buyback issuer-month rebuild tests
+on:
+  pull_request:
+    paths: ["scripts/rebuild_buyback_issuer_monthly_panel.py","tests/test_buyback_issuer_monthly_rebuild.py",".github/workflows/test-buyback-issuer-monthly-rebuild.yml"]
+  push:
+    branches: ["research/**"]
+    paths: ["scripts/rebuild_buyback_issuer_monthly_panel.py","tests/test_buyback_issuer_monthly_rebuild.py",".github/workflows/test-buyback-issuer-monthly-rebuild.yml"]
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: python -m pip install pandas
+      - run: python -m py_compile scripts/rebuild_buyback_issuer_monthly_panel.py tests/test_buyback_issuer_monthly_rebuild.py
+      - run: python tests/test_buyback_issuer_monthly_rebuild.py
