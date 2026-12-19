@@ -7,6 +7,16 @@ buyback facts.
 """
 import argparse,calendar,csv,pathlib,re
 from collections import defaultdict,Counter
+CANDIDATE_KEYWORDS=(
+ "自己株式の取得","自己株式取得","自社株買い","自己株式立会外買付",
+ "ToSTNeT-3","ToSTNeT－3","自己株式の公開買付け","自己株式の取得状況",
+ "自己株式の市場買付","立会市場における取引による自己株式の買付け",
+ "自己株式の買付状況","自己株式の買付けに関する",
+ "自己株式（普通株式）の取得状況","自己株式（普通株式）取得",
+ "自己株式の市場買い付け","自己株式に取得状況","自己株式 の取得状況",
+ "自己株式の立会外買付取引","自己株取得に係る事項",
+ "自己株式の消却および取得枠設定","自己株式に係る取得"
+)
 EVENT_TYPES=("resolution_candidate","monthly_status_candidate","tostnet_announcement","tostnet_result","correction","cancellation","treasury_share_disposal","preferred_share_redemption","tender_offer_or_application","other_buyback_related_review","other_self_share_related")
 def normalize_code(value):
  c=str(value or "").strip()
@@ -30,7 +40,12 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
   for row in csv.DictReader(f):
    did=str(row.get("id","")).strip();published=str(row.get("publication_datetime","")).strip();code=normalize_code(row.get("company_code",""))
    if not did or not published or not code:raise ValueError(f"Candidate row missing id/publication_datetime/company_code: {row}")
-   et=classify_title(row.get("title",""))
+   title=row.get("title","")
+   # Input may be the full disclosure universe. Use the same broad candidate
+   # keyword set as the upstream collector, including "自己株取得" variants.
+   if not any(k.lower() in title.lower() for k in CANDIDATE_KEYWORDS):
+    continue
+   et=classify_title(title)
    rec={"disclosure_id":did,"publication_datetime":published,"availability_timestamp":published,"event_date":published[:10],"event_month":published[:7],"company_code":code,"company_name":row.get("company_name",""),"title":row.get("title",""),"event_type":et,"document_url":row.get("document_url",""),"source_asof_rule":"Usable only at/after publication_datetime","classification_status":"title_metadata_screen_only_not_pdf_verified"}
    events.append(rec);ids[did]+=1;g=issuers[code];g["names"][rec["company_name"]]+=1;g["rows"].append(rec)
    if not g["first"] or published<g["first"]:g["first"]=published
