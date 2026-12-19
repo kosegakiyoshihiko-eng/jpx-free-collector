@@ -3,6 +3,8 @@ s=importlib.util.spec_from_file_location("panel","scripts/build_buyback_point_in
 assert m.normalize_code("52800")=="5280" and m.normalize_code("A1230")=="A1230"
 assert m.classify_title("自己株取得に係る事項の決定に関するお知らせ")=="resolution_candidate"
 assert m.classify_title("自己株式（普通株式）取得にかかる事項の決定に関するお知らせ")=="resolution_candidate"
+assert m.classify_title("自己株式の取得及び自己株式の公開買付けに関するお知らせ")=="resolution_candidate"
+assert m.classify_title("自己株式の公開買付けの結果に関するお知らせ")=="tender_offer_result"
 with tempfile.TemporaryDirectory() as td:
  root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv";dense=root/"monthly_dense.csv"
  fields=["id","publication_datetime","company_code","company_name","title","document_url"]
