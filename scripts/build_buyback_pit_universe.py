@@ -108,6 +108,9 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
 
         for row in rows:
             dt, et = row["_dt"], row["_event_type"]
+            if row.get("company_name"):
+                current_company_name = row["company_name"]
+                current_company_name_asof = dt.isoformat(sep=" ")
             if et in ("resolution_candidate", "monthly_status_candidate", "tostnet_announcement", "tostnet_result"):
                 counts[et] += 1
             if eligible_dt is None and counts["resolution_candidate"] >= 1 and (
@@ -121,14 +124,14 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                     "monthly_status": counts["monthly_status_candidate"],
                     "tostnet": counts["tostnet_announcement"] + counts["tostnet_result"]
                 }
-                eligible_company_name = row.get("company_name", "") or ""
-                eligible_company_name_asof = dt.isoformat(sep=" ")
+                eligible_company_name = current_company_name
+                eligible_company_name_asof = current_company_name_asof
             is_eligible_now = eligible_dt is not None and dt >= eligible_dt
             out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "company_name", "title", "document_url")}
             out["source_company_code"] = row["_source_company_code"]
             out["normalized_company_code"] = row["_normalized_company_code"]
             out["market_data_code"] = market_data_code(row["_source_company_code"])
-            out["company_name_asof_timestamp"] = dt.isoformat(sep=" ")
+            out["company_name_asof_timestamp"] = current_company_name_asof
             out.update({
                 "event_type": et,
                 "availability_timestamp": dt.isoformat(sep=" "),
@@ -165,8 +168,9 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 if et in ("resolution_candidate", "monthly_status_candidate", "tostnet_announcement", "tostnet_result"):
                     running[et] += 1
                 # Carry forward only the last issuer name observed by this month.
-                current_company_name = row.get("company_name", "") or current_company_name
-                current_company_name_asof = row["_dt"].isoformat(sep=" ")
+                if row.get("company_name"):
+                    current_company_name = row["company_name"]
+                    current_company_name_asof = row["_dt"].isoformat(sep=" ")
             asof = month_end(ym)
             eligible_asof = eligible_dt is not None and eligible_dt <= asof
             monthly_rows.append({
