@@ -16,15 +16,18 @@ from collections import defaultdict
 RESOLUTION_TYPES = {
     "buyback_resolution", "buyback_resolution_or_announcement",
     "ordinary_market_buyback_announcement", "issuer_tender_offer_announcement",
+    "resolution_candidate",
 }
 STATUS_TYPES = {
     "ordinary_market_buyback", "market_buyback_status_or_result",
-    "tostnet_announcement", "tostnet_result", "issuer_tender_offer_result",
-    "ordinary_market_buyback_status",
+    "monthly_status_candidate", "tostnet_announcement", "tostnet_result",
+    "issuer_tender_offer_result", "ordinary_market_buyback_status",
+    "tender_offer_announcement", "tender_offer_result", "tender_offer_or_application",
 }
 NON_PROGRAM_TYPES = {
     "preferred_share_redemption", "shareholder_tender_offer_application",
     "correction_disclosure", "change_disclosure", "treasury_share_cancellation",
+    "correction", "cancellation", "treasury_share_disposal", "other_self_share_related",
 }
 
 
