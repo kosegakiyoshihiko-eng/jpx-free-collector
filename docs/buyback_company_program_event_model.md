@@ -22,6 +22,15 @@ These are existing source artifacts. Do not recreate or overwrite them.
 
 ## 2026-12-19 independent revalidation and fixes
 
+The old and current full-history artifacts were compared by disclosure ID:
+- `50378635443` and `50482654835` both contain exactly 390,289 all-disclosure rows and the same 390,289 unique IDs; all-disclosure additions/removals are zero.
+- Candidate rows increased from 28,660 to 28,912: 252 added, zero removed.
+- The 252 added rows have 26 distinct title forms. The largest groups are 100 `自己株式の市場買付に関するお知らせ`, 45 `自己株式の市場買付けに関するお知らせ`, 31 market-buyback plus completion notices, and 15/14 further market-buyback completion variants. Other additions include resolution, ToSTNeT, correction, and mixed buyback/cancellation titles.
+- Title-level review indicates the expansion is directionally relevant; PDF-level event classification is still required.
+- An older report's 28,662 baseline differs by two from the actual prior artifact's 28,660 rows; the original supporting evidence for 28,662 has not been recovered and the discrepancy remains open.
+
+The original Drive CSVs were re-read and checked without overwriting them:
+
 The original Drive CSVs were re-read and checked without overwriting them:
 - canonical program master: 21 rows, 21 unique canonical program IDs;
 - monthly execution ledger: 11 rows, 11 unique source disclosure IDs;
