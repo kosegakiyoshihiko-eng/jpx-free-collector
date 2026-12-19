@@ -18,11 +18,23 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import unquote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 INDEX_HOST = "webapi.yanoshin.jp"
 PDF_HOSTS = {"www.release.tdnet.info", "release.tdnet.info"}
 USER_AGENT = "IRCS-BUYBACK-DATA-PIPELINE/1.0"
+
+
+class AllowlistedRedirectHandler(HTTPRedirectHandler):
+    """Reject a redirect before urllib connects to a non-allowlisted host."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = urlsplit(newurl)
+        if target.scheme != "https" or target.hostname not in PDF_HOSTS:
+            raise ValueError(
+                f"blocked redirect before connection: {target.scheme}://{target.hostname}"
+            )
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
 def candidate_pdf_urls(raw_url: str) -> list[str]:
@@ -48,7 +60,8 @@ def fetch_pdf(url: str, timeout: int = 45):
     if parsed.scheme != "https" or parsed.hostname not in ({INDEX_HOST} | PDF_HOSTS):
         raise ValueError("blocked non-allowlisted URL")
     req = Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/pdf,*/*"})
-    with urlopen(req, timeout=timeout) as response:
+    opener = build_opener(AllowlistedRedirectHandler())
+    with opener.open(req, timeout=timeout) as response:
         final_url = response.geturl()
         final = urlsplit(final_url)
         if final.scheme != "https" or final.hostname not in PDF_HOSTS:
