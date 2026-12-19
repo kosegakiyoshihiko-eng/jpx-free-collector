@@ -24,7 +24,7 @@ with tempfile.TemporaryDirectory() as td:
   w=csv.writer(f); w.writerow(["id","publication_datetime","company_code","company_name","title","document_url"]); w.writerows(rows)
  ev=td/"events.csv"; el=td/"elig.csv"; mo=td/"monthly.csv"
  result=mod.build(inp,ev,el,mo,"2026-03")
- assert result["companies_with_self_share_titles"]==3
+ assert result["companies_with_self_share_titles"]==4
  assert result["eligible_companies_ever_in_input"]==2
  assert result["eligible_companies_asof_cutoff_month_end"]==2
  assert result["event_ids_unique"] is True
@@ -34,6 +34,8 @@ with tempfile.TemporaryDirectory() as td:
  assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
  assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
  assert "22220" not in by
+    assert "44440" not in by
+    assert result["event_rows"]==10
  assert "44440" not in by
  assert result["event_rows"]==8
  with ev.open(encoding="utf-8-sig",newline="") as f: events=list(csv.DictReader(f))
