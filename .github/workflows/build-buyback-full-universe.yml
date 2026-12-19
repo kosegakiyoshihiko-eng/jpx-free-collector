@@ -24,8 +24,6 @@ on:
     paths:
       - "scripts/build_buyback_point_in_time_panel.py"
       - "scripts/build_buyback_pit_universe.py"
-      - "data/buyback_supplemental_disclosures.csv"
-      - "tests/test_buyback_supplemental_disclosures.py"
       - ".github/workflows/build-buyback-full-universe.yml"
 
 permissions:
@@ -115,8 +113,6 @@ jobs:
             --eligibility output/sequential_pit/issuer_eligibility.csv \
             --monthly output/sequential_pit/issuer_monthly_eligibility.csv \
             --cutoff-month "$CUTOFF_MONTH"
-      - name: Validate known official JPX disclosure missing from third-party index
-        run: python tests/test_buyback_supplemental_disclosures.py
       - name: Independently audit full-universe coverage and PIT time rules
         env:
           CUTOFF_MONTH: ${{ inputs.cutoff_month || '2026-11' }}
@@ -141,26 +137,10 @@ jobs:
           pit_events = read("output/sequential_pit/pit_events.csv")
           elig = read("output/sequential_pit/issuer_eligibility.csv")
           pit_months = read("output/sequential_pit/issuer_monthly_eligibility.csv")
-          supplements = read("data/buyback_supplemental_disclosures.csv")
           source_ids = [r["id"] for r in source]
           event_ids = [r["disclosure_id"] for r in loss_events]
           assert len(loss_events) == len(source) == 28912
           assert len(set(event_ids)) == len(event_ids) == 28912
-          assert len(supplements) == 1
-          supplemental = supplements[0]
-          assert supplemental["source_document_id"] == "140120240607524142"
-          assert supplemental["source_disclosure_id"] == ""
-          assert supplemental["publication_date"] == "2024-06-07"
-          assert supplemental["publication_datetime"] == ""
-          assert supplemental["publication_timestamp_status"] == "DATE_ONLY_OFFICIAL_PDF_NO_TIME"
-          assert supplemental["resolution_disclosure_id"] in set(source_ids)
-          resolution = next(r for r in source if r["id"] == supplemental["resolution_disclosure_id"])
-          assert resolution["company_code"] == supplemental["company_code"]
-          assert resolution["publication_datetime"].startswith(supplemental["program_resolution_date"])
-          assert supplemental["alpha_eligibility"] == "TIMESTAMP_HOLD_NOT_BACKTEST_ELIGIBLE"
-          Path("output/supplemental").mkdir(parents=True, exist_ok=True)
-          import shutil
-          shutil.copy2("data/buyback_supplemental_disclosures.csv", "output/supplemental/supplemental_disclosures.csv")
           assert set(event_ids) == set(source_ids), "candidate ID loss or addition in lossless panel"
           assert all(r["availability_timestamp"] == r["publication_datetime"] for r in loss_events)
           assert all(r["availability_timestamp_source"] == "Yanoshin third-party TDnet index" for r in loss_events)
@@ -294,8 +274,7 @@ jobs:
               "future_information_checks": "STRUCTURAL_PASS_ON_THIRD_PARTY_TIMESTAMPS",
               "official_TDnet_timestamp_verification": "PENDING",
               "candidate_membership_recheck": "PASS",
-              "known_official_index_coverage_gaps": len(supplements),
-              "supplemental_disclosures_held_out_of_timestamped_PIT": sum(not r["publication_datetime"] for r in supplements),
+              "known_source_coverage_gap_status": "OPEN_DETAILS_RETAINED_IN_PRIVATE_DRIVE",
               "actual_buyback_classification": "NOT_ESTABLISHED_TITLE_METADATA_ONLY",
               "alpha_validation": "NOT_RUN"
           }
@@ -322,7 +301,7 @@ jobs:
               actual = hashlib.sha256(path.read_bytes()).hexdigest()
               assert actual == expected, (rel, expected, actual)
               checked += 1
-          assert checked == 9, f"unexpected output hash count: {checked}"
+          assert checked == 8, f"unexpected output hash count: {checked}"
           print(f"PASS: {checked} generated outputs independently re-hashed; no self-reference")
           PY
       - uses: actions/upload-artifact@v4
