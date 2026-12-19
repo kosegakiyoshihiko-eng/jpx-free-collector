@@ -1,0 +1,32 @@
+name: TDnet bulk snapshot archive utility tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/archive_tdnet_bulk_snapshot.py"
+      - "tests/test_archive_tdnet_bulk_snapshot.py"
+      - ".github/workflows/test-archive-tdnet-bulk-snapshot.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/archive_tdnet_bulk_snapshot.py"
+      - "tests/test_archive_tdnet_bulk_snapshot.py"
+      - ".github/workflows/test-archive-tdnet-bulk-snapshot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-archive-utility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/archive_tdnet_bulk_snapshot.py tests/test_archive_tdnet_bulk_snapshot.py
+      - name: Synthetic rights-gated local archive tests
+        run: python tests/test_archive_tdnet_bulk_snapshot.py
