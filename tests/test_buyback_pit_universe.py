@@ -64,6 +64,9 @@ with tempfile.TemporaryDirectory() as td:
     a0=next(r for r in events if r["id"]=="a0")
     assert a1["source_company_code"]=="11110" and a1["normalized_company_code"]=="1111"
     assert a1["market_data_code"]=="11110"
+    assert a1["company_name_asof_timestamp"]=="2026-01-05 15:00:00"
+    assert a1["availability_timestamp_source"]=="Yanoshin third-party TDnet index"
+    assert a1["availability_timestamp_verification_status"]=="not_independently_verified_against_official_TDnet_history"
     assert a0["source_company_code"]=="1111" and a0["normalized_company_code"]=="1111"
     assert a0["market_data_code"]=="11110"
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
@@ -77,6 +80,8 @@ with tempfile.TemporaryDirectory() as td:
     assert jan["company_code"]=="11110" and jan["normalized_company_code"]=="1111"
     assert jan["market_data_code"]=="11110"
     assert jan["company_name"]=="A社"
+    assert jan["availability_timestamp_source"]=="derived month-end from third-party index publication_datetime"
+    assert jan["availability_timestamp_verification_status"]=="not_independently_verified_against_official_TDnet_history"
     assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
     assert mar["company_name"]=="A新社"
     assert mar["company_name_asof_timestamp"]=="2026-03-02 15:00:00"
