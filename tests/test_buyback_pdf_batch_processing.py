@@ -1,0 +1,99 @@
+import csv
+import hashlib
+import importlib.util
+import sys
+import tempfile
+from pathlib import Path
+
+import pymupdf
+
+sys.path.insert(0, str(Path("scripts").resolve()))
+spec = importlib.util.spec_from_file_location(
+    "pdf_batch_processor", "scripts/process_buyback_pdf_batch.py")
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+def make_pdf(path, text):
+    doc = pymupdf.open()
+    page = doc.new_page()
+    if text:
+        page.insert_text((72, 72), text, fontsize=11)
+    doc.save(path)
+    doc.close()
+
+with tempfile.TemporaryDirectory() as td:
+    root = Path(td)
+    batch = root / "batch"
+    pdf_dir = batch / "pdf"
+    pdf_dir.mkdir(parents=True)
+
+    actual_text = (
+        "自己株式の取得状況\n"
+        "取得の内容\n"
+        "取得した株式の総数 1,000 株\n"
+        "株式の取得価額の総額 2,000,000 円\n"
+        "以上"
+    )
+    planned_text = (
+        "自己株式の買付けの内容\n"
+        "取得し得る株式の総数 100,000 株\n"
+        "株式の取得価額の総額 100,000,000 円\n"
+        "（ご参考）"
+    )
+    make_pdf(pdf_dir / "1.pdf", actual_text)
+    make_pdf(pdf_dir / "2.pdf", planned_text)
+    make_pdf(pdf_dir / "3.pdf", "")  # OCR-only page
+
+    def digest(p):
+        return hashlib.sha256(p.read_bytes()).hexdigest()
+
+    fields = [
+        "candidate_index","disclosure_id","publication_datetime","company_code",
+        "company_name","title","document_url","status","attempts","http_status",
+        "content_type","final_url","pdf_path","pdf_bytes","pdf_sha256","error"
+    ]
+    rows = [
+        {"candidate_index":"0","disclosure_id":"1001","publication_datetime":"2026-01-01 10:00:00",
+         "company_code":"12340","company_name":"A社","title":"自己株式の取得状況に関するお知らせ",
+         "document_url":"https://www.release.tdnet.info/inbs/1.pdf","status":"downloaded",
+         "pdf_path":"pdf/1.pdf","pdf_sha256":digest(pdf_dir/"1.pdf")},
+        {"candidate_index":"1","disclosure_id":"1002","publication_datetime":"2026-01-02 10:00:00",
+         "company_code":"23450","company_name":"B社","title":"自己株式の市場買付開始に関するお知らせ",
+         "document_url":"https://www.release.tdnet.info/inbs/2.pdf","status":"downloaded",
+         "pdf_path":"pdf/2.pdf","pdf_sha256":digest(pdf_dir/"2.pdf")},
+        {"candidate_index":"2","disclosure_id":"1003","publication_datetime":"2026-01-03 10:00:00",
+         "company_code":"34560","company_name":"C社","title":"自己株式の取得状況に関するお知らせ",
+         "document_url":"https://www.release.tdnet.info/inbs/3.pdf","status":"downloaded",
+         "pdf_path":"pdf/3.pdf","pdf_sha256":digest(pdf_dir/"3.pdf")},
+        {"candidate_index":"3","disclosure_id":"1004","publication_datetime":"2026-01-04 10:00:00",
+         "company_code":"45670","company_name":"D社","title":"自己株式の取得状況に関するお知らせ",
+         "document_url":"https://www.release.tdnet.info/inbs/4.pdf","status":"failed",
+         "pdf_path":"","pdf_sha256":"","error":"simulated 404"},
+    ]
+    with (batch/"results.csv").open("w",encoding="utf-8-sig",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+
+    def fake_ocr(_path):
+        return {"text": actual_text, "engine":"fixture", "languages":"jpn",
+                "dpi":300, "psm":[6,11]}
+
+    summary = mod.process_batch(batch, ocr_fn=fake_ocr)
+    assert summary["download_result_rows"] == 4
+    assert summary["event_admission_state_counts"]["ACTUAL_CANDIDATE"] == 2
+    assert summary["event_admission_state_counts"]["PLAN_ONLY"] == 1
+    assert summary["event_admission_state_counts"]["PDF_NOT_ACQUIRED"] == 1
+    assert summary["review_queue_rows"] == 1
+    assert summary["processing_failure_rows"] == 1
+
+    with (batch/"parsed_events.csv").open(encoding="utf-8-sig",newline="") as f:
+        parsed=list(csv.DictReader(f))
+    by_id={x["disclosure_id"]:x for x in parsed}
+    assert by_id["1001"]["actual_shares"] == "1000.0"
+    assert by_id["1001"]["actual_amount_yen"] == "2000000.0"
+    assert by_id["1002"]["planned_shares"] == "100000.0"
+    assert by_id["1002"]["event_admission_state"] == "PLAN_ONLY"
+    assert by_id["1003"]["processing_status"] == "ocr_extracted"
+    assert by_id["1003"]["event_admission_state"] == "ACTUAL_CANDIDATE"
+    assert by_id["1004"]["event_admission_state"] == "PDF_NOT_ACQUIRED"
+
+print("PASS: text extraction, OCR fallback, planned/actual separation, SHA-256, failed-download review queue")
