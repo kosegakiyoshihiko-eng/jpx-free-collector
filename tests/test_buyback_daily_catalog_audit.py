@@ -115,4 +115,35 @@ with tempfile.TemporaryDirectory() as td:
     assert missing["status"] == "BLOCKED_DB_NOT_FOUND"
     assert not (root / "missing_out").exists()
 
+
+    # Null/blank dates must not be counted as duplicate code-date keys.
+    null_db = root / "null_dates.sqlite3"
+    conn = sqlite3.connect(null_db)
+    conn.execute("CREATE TABLE daily_bars(code TEXT, date TEXT, open REAL, close REAL)")
+    conn.executemany(
+        "INSERT INTO daily_bars VALUES(?,?,?,?)",
+        [
+            ("1234.T", "2022-01-04", 10, 11),
+            ("1234.T", "2022-01-04", 10, 11),
+            ("1234.T", None, 10, 11),
+            ("1234.T", "", 10, 11),
+        ],
+    )
+    conn.commit()
+    conn.close()
+    null_cohort = root / "null_dates_cohort.csv"
+    with null_cohort.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["market_data_codes"])
+        w.writeheader()
+        w.writerow({"market_data_codes": "12340"})
+    mod.inspect_database(null_db, mod.read_candidate_codes(null_cohort), root / "null_dates_out")
+    null_schema = json.loads(
+        (root / "null_dates_out" / "buyback_daily_catalog_schema.json").read_text(encoding="utf-8")
+    )
+    null_stats = null_schema["direct_code_date_pairs"][0]["stored_series_metadata"]["1234.T"]
+    assert null_stats["row_count"] == 4
+    assert null_stats["distinct_dates"] == 1
+    assert null_stats["null_or_blank_date_rows"] == 2
+    assert null_stats["duplicate_rows_same_code_date"] == 1
+
 print("PASS: read-only catalog audit, 5-digit aliases, missing series, multiple series, collision hold, no price-value output")
