@@ -1,0 +1,32 @@
+name: Buyback monthly metadata enrichment tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/enrich_buyback_monthly_metadata.py"
+      - "tests/test_buyback_monthly_metadata_enrichment.py"
+      - ".github/workflows/test-buyback-monthly-metadata-enrichment.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/enrich_buyback_monthly_metadata.py"
+      - "tests/test_buyback_monthly_metadata_enrichment.py"
+      - ".github/workflows/test-buyback-monthly-metadata-enrichment.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  monthly-metadata-enrichment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/enrich_buyback_monthly_metadata.py tests/test_buyback_monthly_metadata_enrichment.py
+      - name: Exact-ID enrichment regressions
+        run: python tests/test_buyback_monthly_metadata_enrichment.py
