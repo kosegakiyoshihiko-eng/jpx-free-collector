@@ -12,6 +12,25 @@ from collections import defaultdict, Counter
 from datetime import datetime
 from pathlib import Path
 
+# Keep the PIT-universe screen aligned with the upstream candidate collector and
+# the lossless event-panel builder. A title screen is only a candidate gate;
+# it must not silently discard alternate issuer wording such as "自己株取得".
+CANDIDATE_KEYWORDS = (
+    "自己株式の取得", "自己株式取得", "自社株買い", "自己株式立会外買付",
+    "ToSTNeT-3", "ToSTNeT－3", "自己株式の公開買付け", "自己株式の取得状況",
+    "自己株式の市場買付", "立会市場における取引による自己株式の買付け",
+    "自己株式の買付状況", "自己株式の買付けに関する",
+    "自己株式（普通株式）の取得状況", "自己株式（普通株式）取得",
+    "自己株式の市場買い付け", "自己株式に取得状況", "自己株式 の取得状況",
+    "自己株式の立会外買付取引", "自己株取得に係る事項",
+    "自己株式の消却および取得枠設定", "自己株式に係る取得",
+)
+
+def is_candidate_title(title):
+    t = title or ""
+    return ("自己株式" in t or "自社株" in t
+            or any(keyword.casefold() in t.casefold() for keyword in CANDIDATE_KEYWORDS))
+
 def classify(title):
     t = title or ""
     if "訂正" in t: return "correction"
@@ -49,7 +68,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
     with Path(input_csv).open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             title = row.get("title", "") or ""
-            if "自己株式" not in title and "自社株" not in title: continue
+            if not is_candidate_title(title): continue
             code = (row.get("company_code", "") or "").strip()
             if not code: continue
             row["_dt"] = parse_dt(row.get("publication_datetime", ""))
