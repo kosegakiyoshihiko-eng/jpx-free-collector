@@ -33,11 +33,17 @@ def calculate(row):
     start = row.get("period_start") or ""
     source_level = str(row.get("source_level", ""))
     unknown_markers = ("actuals_unverified", "provisional_metadata_link_only")
-    actuals_verified = bool(actual_shares is not None and actual_amount is not None
-                            and not any(x in source_level for x in unknown_markers))
+    shares_verified = bool(actual_shares is not None and "actual_shares_unverified" not in source_level
+                           and "provisional_metadata_link_only" not in source_level)
+    amount_verified = bool(actual_amount is not None and "actual_amount_unverified" not in source_level
+                           and "actuals_unverified" not in source_level
+                           and "provisional_metadata_link_only" not in source_level)
+    actuals_verified = shares_verified and amount_verified
 
     out = dict(row)
     out["actuals_verified"] = actuals_verified
+    out["shares_verified"] = shares_verified
+    out["amount_verified"] = amount_verified
     out["share_utilization_pct_calc"] = None
     out["amount_utilization_pct_calc"] = None
     out["remaining_shares_calc"] = None
@@ -49,21 +55,23 @@ def calculate(row):
     out["share_limit_exceeded"] = False
     out["metric_review_required"] = True
 
-    if limit_shares is not None and actual_shares is not None:
+    if limit_shares is not None and shares_verified:
         out["share_utilization_pct_calc"] = round(actual_shares / limit_shares * 100, 4) if limit_shares else None
         out["remaining_shares_calc"] = limit_shares - actual_shares
         out["share_limit_exceeded"] = actual_shares > limit_shares
-    if limit_amount is not None and actual_amount is not None:
+    if limit_amount is not None and amount_verified:
         out["amount_utilization_pct_calc"] = round(actual_amount / limit_amount * 100, 4) if limit_amount else None
         out["remaining_amount_yen_calc"] = limit_amount - actual_amount
         out["amount_limit_exceeded"] = actual_amount > limit_amount
-    if actuals_verified and start and asof:
+    if (shares_verified or amount_verified) and start and asof:
         months = _months_between(start, asof)
         out["elapsed_months"] = round(months, 3)
         if months > 0:
-            out["average_actual_amount_per_month_yen"] = round(actual_amount / months, 2)
-            out["average_actual_shares_per_month"] = round(actual_shares / months, 2)
-        out["metric_review_required"] = bool(out["share_limit_exceeded"] or out["amount_limit_exceeded"])
+            if amount_verified:
+                out["average_actual_amount_per_month_yen"] = round(actual_amount / months, 2)
+            if shares_verified:
+                out["average_actual_shares_per_month"] = round(actual_shares / months, 2)
+        out["metric_review_required"] = bool(not actuals_verified or out["share_limit_exceeded"] or out["amount_limit_exceeded"])
     return out
 
 

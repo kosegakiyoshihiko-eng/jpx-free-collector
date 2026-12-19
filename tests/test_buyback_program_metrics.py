@@ -34,4 +34,18 @@ p=mod.calculate({**base,"actual_shares":"","actual_amount_yen":"",
                  "planned_shares":"200000","planned_amount_yen":"300000000",
                  "source_level":"issuer PDF; monthly_actuals_unverified"})
 assert p["actuals_verified"] is False and p["amount_utilization_pct_calc"] is None
-print("PASS: utilization, remaining limits, unknown handling, over-limit flags, planned/actual separation")
+# Share count can be independently verified from a statutory annual report while
+# the corresponding yen amount remains unverified. Calculate only the supported metric.
+share_only=mod.calculate({**base,"actual_shares":"19400","actual_amount_yen":"",
+                          "actual_asof":"2022-09-30",
+                          "source_level":"issuer EDINET annual report; actual_shares_verified; actual_amount_unverified"})
+assert share_only["shares_verified"] is True
+assert share_only["amount_verified"] is False
+assert share_only["share_utilization_pct_calc"]==97.0
+assert share_only["remaining_shares_calc"]==600
+assert share_only["amount_utilization_pct_calc"] is None
+assert share_only["average_actual_shares_per_month"] is not None
+assert share_only["average_actual_amount_per_month_yen"] is None
+assert share_only["actuals_verified"] is False and share_only["metric_review_required"] is True
+
+print("PASS: utilization, independent field verification, unknown handling, over-limit flags, planned/actual separation")
