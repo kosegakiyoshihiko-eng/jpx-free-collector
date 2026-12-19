@@ -2,6 +2,7 @@ import csv,importlib.util,pathlib,tempfile
 s=importlib.util.spec_from_file_location("panel","scripts/build_buyback_point_in_time_panel.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
 assert m.normalize_code("52800")=="5280" and m.normalize_code("A1230")=="A1230"
 assert m.classify_title("自己株取得に係る事項の決定に関するお知らせ")=="resolution_candidate"
+assert m.classify_title("自己株式（普通株式）取得にかかる事項の決定に関するお知らせ")=="resolution_candidate"
 with tempfile.TemporaryDirectory() as td:
  root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv";dense=root/"monthly_dense.csv"
  fields=["id","publication_datetime","company_code","company_name","title","document_url"]
@@ -18,18 +19,22 @@ with tempfile.TemporaryDirectory() as td:
  ["10","2022-01-02 10:00:00","93630","大運","自己株取得に係る事項の決定に関するお知らせ","u10"],
  ["11","2022-01-02 10:00:00","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u11"],
  ["12","2022-01-02 10:00:00","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u12"],
- ["13","2022-02-02 10:00:00","12340","Issuer A Old","自己株式の取得状況に関するお知らせ","u13"]]
+ ["13","2022-02-02 10:00:00","12340","Issuer A Old","自己株式の取得状況に関するお知らせ","u13"],
+ ["14","2024-05-10 13:00:00","83990","琉球銀行","自己株式（普通株式）取得にかかる事項の決定に関するお知らせ","u14"],
+ ["15","2024-05-24 13:00:00","83990","琉球銀行","自己株式（普通株式）の取得状況及び取得終了に関するお知らせ","u15"]]
  with inp.open("w",encoding="utf-8-sig",newline="") as f:w=csv.writer(f);w.writerow(fields);w.writerows(rows)
  result=m.build_panels(inp,co,ev,mo,dense_monthly_csv=dense,cutoff_month="2022-03")
  with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
  with ev.open(encoding="utf-8-sig",newline="") as f:e=list(csv.DictReader(f))
  with mo.open(encoding="utf-8-sig",newline="") as f:months=list(csv.DictReader(f))
  with dense.open(encoding="utf-8-sig",newline="") as f:dense_months=list(csv.DictReader(f))
- assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
- assert result["candidate_universe_rows_in"]==13
+ assert result["event_rows"]==15 and result["input_rows_preserved"]==15 and result["unique_disclosure_ids"]==15
+ assert result["candidate_universe_rows_in"]==15
  assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
  by_event={x["disclosure_id"]:x for x in e}
  assert by_event["8"]["event_type"]=="other_self_share_related"
+ assert by_event["14"]["event_type"]=="resolution_candidate"
+ assert by_event["15"]["event_type"]=="monthly_status_candidate"
  assert by_event["9"]["company_code"]=="9072"
  assert by_event["9"]["source_company_code"]=="90720"
  assert by_event["9"]["market_data_code"]=="90720"
