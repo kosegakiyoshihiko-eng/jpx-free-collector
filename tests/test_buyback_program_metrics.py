@@ -36,7 +36,7 @@ p=mod.calculate({**base,"actual_shares":"","actual_amount_yen":"",
 assert p["actuals_verified"] is False and p["amount_utilization_pct_calc"] is None
 # Share count can be independently verified from a statutory annual report while
 # the corresponding yen amount remains unverified. Calculate only the supported metric.
-share_only=mod.calculate({**base,"actual_shares":"19400","actual_amount_yen":"",
+share_only=mod.calculate({**base,"limit_shares":"20000","limit_amount_yen":"80000000","actual_shares":"19400","actual_amount_yen":"",
                           "actual_asof":"2022-09-30",
                           "source_level":"issuer EDINET annual report; actual_shares_verified; actual_amount_unverified"})
 assert share_only["shares_verified"] is True
