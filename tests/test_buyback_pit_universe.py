@@ -4,7 +4,9 @@ import tempfile
 from pathlib import Path
 
 spec=importlib.util.spec_from_file_location("pit","scripts/build_buyback_pit_universe.py")
-mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+mod=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
 rows=[
  ["a1","2026-01-05 15:00:00","11110","A社","自己株式の取得に係る事項の決定に関するお知らせ","u1"],
  ["a2","2026-02-02 15:00:00","11110","A社","自己株式の取得状況に関するお知らせ","u2"],
@@ -19,32 +21,43 @@ rows=[
  ["d3","2026-04-10 15:00:00","44440","D社","自己株式の取得状況に関するお知らせ","u11"],
 ]
 with tempfile.TemporaryDirectory() as td:
- td=Path(td); inp=td/"input.csv"
- with inp.open("w",encoding="utf-8-sig",newline="") as f:
-  w=csv.writer(f); w.writerow(["id","publication_datetime","company_code","company_name","title","document_url"]); w.writerows(rows)
- ev=td/"events.csv"; el=td/"elig.csv"; mo=td/"monthly.csv"
- result=mod.build(inp,ev,el,mo,"2026-03")
- assert result["companies_with_self_share_titles"]==4
- assert result["eligible_companies_ever_in_input"]==2
- assert result["eligible_companies_asof_cutoff_month_end"]==2
- assert result["event_ids_unique"] is True
- with el.open(encoding="utf-8-sig",newline="") as f: eligibility=list(csv.DictReader(f))
- by={r["company_code"]:r for r in eligibility}
- assert by["11110"]["eligibility_trigger_disclosure_id"]=="a3"
- assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
- assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
- assert "22220" not in by
-    assert "44440" not in by
+    td=Path(td)
+    inp=td/"input.csv"
+    with inp.open("w",encoding="utf-8-sig",newline="") as f:
+        w=csv.writer(f)
+        w.writerow(["id","publication_datetime","company_code","company_name","title","document_url"])
+        w.writerows(rows)
+    ev=td/"events.csv"
+    el=td/"elig.csv"
+    mo=td/"monthly.csv"
+    result=mod.build(inp,ev,el,mo,"2026-03")
+    assert result["companies_with_self_share_titles"]==4
+    assert result["eligible_companies_ever_in_input"]==2
+    assert result["eligible_companies_asof_cutoff_month_end"]==2
     assert result["event_rows"]==10
- assert "44440" not in by
- assert result["event_rows"]==8
- with ev.open(encoding="utf-8-sig",newline="") as f: events=list(csv.DictReader(f))
- a=[r for r in events if r["company_code"]=="11110"]
- assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
- assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
- with mo.open(encoding="utf-8-sig",newline="") as f: months=list(csv.DictReader(f))
- jan=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-01")
- mar=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-03")
- assert jan["research_eligible_asof_month_end"]=="False" and jan["eligibility_start_timestamp"]==""
- assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
-print("PASS: sequential eligibility, no future backfill, ToSTNeT route, as-of snapshots")
+    assert result["event_ids_unique"] is True
+
+    with el.open(encoding="utf-8-sig",newline="") as f:
+        eligibility=list(csv.DictReader(f))
+    by={r["company_code"]:r for r in eligibility}
+    assert by["11110"]["eligibility_trigger_disclosure_id"]=="a3"
+    assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
+    assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
+    assert "22220" not in by
+    assert "44440" not in by
+
+    with ev.open(encoding="utf-8-sig",newline="") as f:
+        events=list(csv.DictReader(f))
+    a=[r for r in events if r["company_code"]=="11110"]
+    assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
+    assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
+    assert not any(r["disclosure_id"]=="d3" for r in events)
+
+    with mo.open(encoding="utf-8-sig",newline="") as f:
+        months=list(csv.DictReader(f))
+    jan=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-01")
+    mar=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-03")
+    assert jan["research_eligible_asof_month_end"]=="False" and jan["eligibility_start_timestamp"]==""
+    assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
+
+print("PASS: sequential eligibility, no future backfill, hard cutoff, ToSTNeT route, as-of snapshots")
