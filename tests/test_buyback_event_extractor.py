@@ -216,3 +216,9 @@ assert r["actual_shares"] and r["actual_shares"]["value"]==92100,r
 assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==186548100,r
 assert r["planned_shares"] is None and r["planned_amount_yen"] is None,r
 print("PASS: generic market-buyback title with 買付株式数 / 買付総額 labels")
+
+# Contractual E-class preferred-share redemption is kept outside common-share buyback metrics.
+r=extract_event('Ｅ種優先株式に係る金銭対価の取得条項の行使によるＥ種優先株式（自己株式）の取得完了に関するお知らせ','取得条項に基づき金銭を対価として取得')
+assert r['event_type']=='preferred_share_redemption' and r['execution_status']=='excluded_from_common_share_buyback_alpha',r
+assert r['actual_shares'] is None and r['actual_amount_yen'] is None,r
+print('PASS: preferred-share redemption excluded from common-share buyback fields')
