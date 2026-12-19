@@ -50,6 +50,7 @@ with tempfile.TemporaryDirectory() as td:
     assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
     assert by["11110"]["company_name"]=="A新社"
     assert by["11110"]["company_name_asof_timestamp"]=="2026-03-02 15:00:00"
+    assert by["11110"]["eligibility_scope"]=="issuer_level_title_activity_screen_not_program_linked"
     assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
     assert "22220" not in by
     assert by["44440"]["eligibility_trigger_disclosure_id"]=="d3"
@@ -67,6 +68,7 @@ with tempfile.TemporaryDirectory() as td:
     assert a1["company_name_asof_timestamp"]=="2026-01-05 15:00:00"
     assert a1["availability_timestamp_source"]=="Yanoshin third-party TDnet index"
     assert a1["availability_timestamp_verification_status"]=="not_independently_verified_against_official_TDnet_history"
+    assert a1["eligibility_scope"]=="issuer_level_title_activity_screen_not_program_linked"
     assert a0["source_company_code"]=="1111" and a0["normalized_company_code"]=="1111"
     assert a0["market_data_code"]=="11110"
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
@@ -85,5 +87,6 @@ with tempfile.TemporaryDirectory() as td:
     assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
     assert mar["company_name"]=="A新社"
     assert mar["company_name_asof_timestamp"]=="2026-03-02 15:00:00"
+    assert mar["eligibility_scope"]=="issuer_level_title_activity_screen_not_program_linked"
 
 print("PASS: sequential eligibility, no future backfill, hard cutoff, ToSTNeT route, as-of snapshots")
