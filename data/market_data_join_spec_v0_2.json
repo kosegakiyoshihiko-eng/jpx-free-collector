@@ -74,7 +74,7 @@
     "event_time": "Use official TDnet DiscDate/DiscTime (JST) when available; third-party publication_datetime is a proxy until officially reconciled. A next-session-open baseline is a conservative delayed-entry policy, not necessarily the first executable price for pre-close disclosures. Minute-only timestamps at the close boundary remain execution-ambiguous.",
     "monthly_panel": "Month-end snapshot only after the last calendar day; exclude incomplete months.",
     "entry_sensitivity": [
-      "next session open (conservative baseline; not claimed as first executable)",
+      "next issuer session with positive open and positive volume (daily-bar executability proxy; not an actual order fill)",
       "same-day post-release executable price only if official timestamp and intraday data are verified",
       "next session VWAP if independently available",
       "next session close"
@@ -100,7 +100,8 @@
     "validation": "Expanding/rolling time-series split; train-only standardization; no random split; no future-conditioned universe membership.",
     "costs": "Fees, spread, slippage, turnover, ADV participation and capacity.",
     "multiple_testing": "Pre-register primary hypotheses, record every tested variant, and correct p-values.",
-    "horizon_pre_registration_status": "UNRESOLVED: a separate progress report also lists 1, 5, 20, 60, 120, 252. Freeze one primary horizon set before any return calculation; do not test both without recording multiple-testing correction."
+    "horizon_pre_registration_status": "UNRESOLVED: a separate progress report also lists 1, 5, 20, 60, 120, 252. Freeze one primary horizon set before any return calculation; do not test both without recording multiple-testing correction.",
+    "entry_executability": "Skip zero-volume or invalid-open daily bars. If no positive-volume post-event bar exists, leave the event unjoined. A positive-volume daily bar is only a proxy for execution availability; it does not prove an actual order could fill at the open."
   },
   "outputs": {
     "event_panel": "buyback_point_in_time_event_panel_asof_20261130.csv",
