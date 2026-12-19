@@ -28,7 +28,7 @@ def init_db(path):
     path.parent.mkdir(parents=True,exist_ok=True)
     c=sqlite3.connect(path); c.executescript(SCHEMA)
     cols={r[1] for r in c.execute('PRAGMA table_info(filings)')}
-    for name,decl in [('csv_download_status',\"TEXT NOT NULL DEFAULT 'pending'\"),('csv_zip_path','TEXT'),('csv_zip_sha256','TEXT')]:
+    for name,decl in [('csv_download_status',"TEXT NOT NULL DEFAULT 'pending'"),('csv_zip_path','TEXT'),('csv_zip_sha256','TEXT')]:
         if name not in cols: c.execute(f'ALTER TABLE filings ADD COLUMN {name} {decl}')
     c.commit(); return c
 def upsert(c,day,x):
