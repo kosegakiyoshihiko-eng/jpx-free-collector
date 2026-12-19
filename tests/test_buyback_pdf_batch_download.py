@@ -1,5 +1,6 @@
 import csv
 import importlib.util
+import shutil
 import tempfile
 from pathlib import Path
 from urllib.error import URLError
@@ -138,6 +139,26 @@ with tempfile.TemporaryDirectory() as td:
         repaired_rows = list(csv.DictReader(f))
     repaired_row = next(row for row in repaired_rows if row["disclosure_id"] == "1001")
     assert mod.valid_existing_pdf(cached_pdf)["sha256"] == repaired_row["pdf_sha256"]
+
+    # The result ledger itself is hashed in the manifest; accidental edits
+    # must invalidate resume before any cache is reused.
+    tampered_resume = root / "tampered-resume"
+    shutil.copytree(resume_out, tampered_resume)
+    tampered_ledger = tampered_resume / "results.csv"
+    tampered_ledger.write_text(
+        tampered_ledger.read_text(encoding="utf-8-sig") + "\\n",
+        encoding="utf-8-sig")
+    before_tamper_check = len(calls)
+    try:
+        mod.process_batch(
+            source, tampered_resume, 0, 2, delay_seconds=0, max_retries=1,
+            download_fn=counted_download, sleep_fn=lambda _: None,
+            authorization_confirmed=True, authorization_reference="fixture-only")
+    except ValueError as exc:
+        assert "result ledger SHA-256 mismatch" in str(exc)
+    else:
+        raise AssertionError("tampered resume ledger must fail closed")
+    assert len(calls) == before_tamper_check
 
     # Duplicate raw IDs and distinct IDs that collapse to one sanitized
     # filename must fail before creating the output directory.
