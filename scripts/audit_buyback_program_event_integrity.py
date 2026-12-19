@@ -65,13 +65,16 @@ def audit(master_rows, event_rows, monthly_rows):
         pid = (row.get("canonical_program_id") or "").strip()
         code = normalize_code(row.get("company_code"))
         published = parse_date(row.get("publication_datetime"))
+        declared_link_state = (row.get("program_link_state_v3") or "").strip()
         if pid:
             program = master_by_id.get(pid)
             if not program:
                 link_audit.append({
                     "disclosure_id": eid, "canonical_program_id": pid,
                     "company_code_normalized": code, "link_audit_status": "HOLD_MISSING_PROGRAM",
+                    "declared_link_state": declared_link_state,
                     "unlinked_reason": "", "company_code_matches": "false",
+                    "link_state_matches": "false",
                     "published_on_or_after_resolution": "false",
                     "final_actuals_future_to_event": "",
                 })
@@ -82,11 +85,14 @@ def audit(master_rows, event_rows, monthly_rows):
             after_resolution = bool(published and resolution and published >= resolution)
             actual_asof = parse_date(program.get("actual_asof"))
             future_final = bool(published and actual_asof and actual_asof > published)
-            status = "LINKED_VALIDATED" if code_match and after_resolution else "HOLD_LINK_INTEGRITY"
+            link_state_match = declared_link_state in {"DOCUMENTED_EXACT", "DOCUMENTED_LINK", "EXACT"}
+            status = "LINKED_VALIDATED" if code_match and after_resolution and link_state_match else "HOLD_LINK_INTEGRITY"
             link_audit.append({
                 "disclosure_id": eid, "canonical_program_id": pid,
                 "company_code_normalized": code, "link_audit_status": status,
+                "declared_link_state": declared_link_state,
                 "unlinked_reason": "", "company_code_matches": str(code_match).lower(),
+                "link_state_matches": str(link_state_match).lower(),
                 "published_on_or_after_resolution": str(after_resolution).lower(),
                 "final_actuals_future_to_event": str(future_final).lower(),
                 "program_actual_asof": program.get("actual_asof", ""),
@@ -110,10 +116,14 @@ def audit(master_rows, event_rows, monthly_rows):
                 if issuer_programs else
                 "no_program_master_for_issuer"
             )
+            unlinked_state_match = declared_link_state in {"UNLINKED_NO_PROGRAM", "UNLINKED"}
+            status = "UNLINKED_RETAINED" if unlinked_state_match else "HOLD_LINK_STATE_MISMATCH"
             link_audit.append({
                 "disclosure_id": eid, "canonical_program_id": "",
-                "company_code_normalized": code, "link_audit_status": "UNLINKED_RETAINED",
+                "company_code_normalized": code, "link_audit_status": status,
+                "declared_link_state": declared_link_state,
                 "unlinked_reason": reason, "company_code_matches": "",
+                "link_state_matches": str(unlinked_state_match).lower(),
                 "published_on_or_after_resolution": "",
                 "final_actuals_future_to_event": "",
                 "candidate_program_ids": ";".join(p.get("program_id", "") for p in candidates),
