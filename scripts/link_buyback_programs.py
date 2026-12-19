@@ -60,6 +60,20 @@ def registry_match(row, registry):
         if did and did == str(p.get("completion_disclosure_id", "")):
             return "completion", p
 
+    # Monthly-source ledgers may carry a canonical issuer|resolution-date
+    # key even when their legacy program ID differs from the canonical master.
+    # Resolve only an exact normalized key and only when it identifies one row.
+    canonical_key = str(row.get("canonical_program_key", "") or "").strip()
+    if canonical_key and "|" in canonical_key:
+        key_code, key_date = canonical_key.split("|", 1)
+        keyed = [p for p in registry
+                 if normalize_company_code(p.get("company_code", "")) == normalize_company_code(key_code)
+                 and str(p.get("resolution_date", ""))[:10] == key_date[:10]]
+        if len(keyed) == 1:
+            return "canonical_key", keyed[0]
+        if len(keyed) > 1:
+            return "ambiguous", keyed
+
     # If a resolution event has no third-party index ID in the source registry,
     # an exact issuer + official resolution date match can still identify the
     # canonical program. This is stronger than a status-period heuristic.
@@ -151,11 +165,14 @@ def link_programs(records, max_age_days=400, registry=None):
                                       link_confidence="none", program_link_review_required=True)
                     else:
                         source_level = str(explicit_programs[0].get("source_level", "")).lower()
-                        provisional = any(marker in source_level for marker in (
-                            "provisional_metadata_link_only", "actual_totals_unverified",
-                            "actual_amount_unverified", "actual_shares_unverified",
-                            "monthly_actuals_unverified"
-                        ))
+                        provisional = (
+                            str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
+                            or any(marker in source_level for marker in (
+                                "provisional_metadata_link_only", "actual_totals_unverified",
+                                "actual_amount_unverified", "actual_shares_unverified",
+                                "monthly_actuals_unverified", "source_reconciliation_required"
+                            ))
+                        )
                         result.update(
                             program_id=explicit_id,
                             link_method=("explicit_reference_registry_validated_provisional"
@@ -172,13 +189,16 @@ def link_programs(records, max_age_days=400, registry=None):
 
             match_kind, match_value = registry_match(row, registry) if registry else (None, None)
             if match_kind == "anchor":
-                source_level = str(match_value.get("source_level", ""))
-                provisional = any(marker in source_level for marker in (
-                    "provisional_metadata_link_only", "actual_totals_unverified",
-                    "actual_amount_unverified", "actual_shares_unverified",
-                    "monthly_actuals_unverified", "title_metadata_candidate_only",
-                    "candidate_unverified"
-                ))
+                source_level = str(match_value.get("source_level", "")).lower()
+                provisional = (
+                    str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
+                    or any(marker in source_level for marker in (
+                        "provisional_metadata_link_only", "actual_totals_unverified",
+                        "actual_amount_unverified", "actual_shares_unverified",
+                        "monthly_actuals_unverified", "title_metadata_candidate_only",
+                        "candidate_unverified", "source_reconciliation_required"
+                    ))
+                )
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_resolution_anchor",
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
@@ -203,6 +223,27 @@ def link_programs(records, max_age_days=400, registry=None):
                                   program_link_review_required=True)
                     output.append(result)
                     continue
+            if match_kind == "canonical_key":
+                source_level = str(match_value.get("source_level", "")).lower()
+                provisional = (
+                    str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
+                    or any(marker in source_level for marker in (
+                        "provisional_metadata_link_only", "actual_totals_unverified",
+                        "actual_amount_unverified", "actual_shares_unverified",
+                        "monthly_actuals_unverified", "source_reconciliation_required"
+                    ))
+                )
+                result.update(
+                    program_id=match_value["program_id"],
+                    link_method="canonical_issuer_resolution_key_match",
+                    link_confidence="low" if provisional else "medium",
+                    program_link_review_required=True,
+                    relation_type="program_status_or_execution"
+                )
+                if "終了" in (row.get("title") or "") or "完了" in (row.get("title") or ""):
+                    result["program_closure_signal"] = True
+                output.append(result)
+                continue
             if match_kind == "resolution_date_anchor":
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
@@ -251,13 +292,16 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "period":
-                source_level = str(match_value.get("source_level", ""))
-                provisional = any(marker in source_level for marker in (
-                    "provisional_metadata_link_only", "actual_totals_unverified",
-                    "actual_amount_unverified", "actual_shares_unverified",
-                    "monthly_actuals_unverified", "title_metadata_candidate_only",
-                    "candidate_unverified"
-                ))
+                source_level = str(match_value.get("source_level", "")).lower()
+                provisional = (
+                    str(row.get("source_reconciliation_required", "")).strip().lower() in {"true", "1", "yes"}
+                    or any(marker in source_level for marker in (
+                        "provisional_metadata_link_only", "actual_totals_unverified",
+                        "actual_amount_unverified", "actual_shares_unverified",
+                        "monthly_actuals_unverified", "title_metadata_candidate_only",
+                        "candidate_unverified", "source_reconciliation_required"
+                    ))
+                )
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
