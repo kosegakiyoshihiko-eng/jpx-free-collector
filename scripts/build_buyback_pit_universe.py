@@ -110,24 +110,20 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 "status": "title_metadata_candidate_not_pdf_verified"
             })
 
+        running = Counter()
         for ym in month_range(first_month, cutoff_month):
             for row in by_month.get(ym, []):
                 et = row["_event_type"]
                 if et in ("resolution_candidate", "monthly_status_candidate", "tostnet_announcement", "tostnet_result"):
-                    counts_month[et] += 1
-            # Counts for each snapshot are rebuilt from events available through that month.
-            # (This loop uses a separate monthly counter, not the final event counter.)
+                    running[et] += 1
             asof = month_end(ym)
             eligible_asof = eligible_dt is not None and eligible_dt <= asof
-            # Snapshot cumulative counts are calculated from rows up to month end.
-            available = [r for r in rows if r["_dt"] <= asof]
-            snap_counts = Counter(r["_event_type"] for r in available)
             monthly_rows.append({
                 "company_code": code, "company_name": company_name, "snapshot_month": ym,
                 "available_at": asof.isoformat(sep=" "),
-                "cumulative_resolution_count": snap_counts["resolution_candidate"],
-                "cumulative_monthly_status_count": snap_counts["monthly_status_candidate"],
-                "cumulative_tostnet_count": snap_counts["tostnet_announcement"] + snap_counts["tostnet_result"],
+                "cumulative_resolution_count": running["resolution_candidate"],
+                "cumulative_monthly_status_count": running["monthly_status_candidate"],
+                "cumulative_tostnet_count": running["tostnet_announcement"] + running["tostnet_result"],
                 "research_eligible_asof_month_end": eligible_asof,
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" ") if eligible_asof else "",
                 "classification_status": "title_metadata_screen_only"
