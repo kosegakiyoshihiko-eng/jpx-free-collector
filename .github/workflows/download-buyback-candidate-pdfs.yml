@@ -164,6 +164,9 @@ jobs:
           fi
       - name: Download PDF batch with retries, hashes and explicit failure ledger
         id: download
+        env:
+          DELAY_SECONDS: ${{ inputs.delay_seconds }}
+          PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
         run: |
           set +e
           python scripts/download_buyback_candidate_pdfs.py \
@@ -171,10 +174,10 @@ jobs:
             --start-index ${{ matrix.start }} \
             --end-index ${{ matrix.end }} \
             --output-dir buyback_pdf_batch \
-            --delay-seconds ${{ inputs.delay_seconds }} \
+            --delay-seconds "$DELAY_SECONDS" \
             --max-retries 4 --timeout 45 \
             --authorization-confirmed \
-            --authorization-reference "${{ inputs.permission_reference }}"
+            --authorization-reference "$PERMISSION_REFERENCE"
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
