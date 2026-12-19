@@ -41,6 +41,7 @@ def truthy(value):
 def audit(master_rows, event_rows, monthly_rows):
     master_by_id = {}
     master_by_code = defaultdict(list)
+    master_by_alias = {}
     for row in master_rows:
         pid = (row.get("program_id") or "").strip()
         if not pid:
@@ -49,6 +50,18 @@ def audit(master_rows, event_rows, monthly_rows):
             raise ValueError(f"duplicate program_id in master: {pid}")
         master_by_id[pid] = row
         master_by_code[normalize_code(row.get("company_code"))].append(row)
+        # The Drive master uses a canonical program_id, while some source
+        # ledgers retain a detail-registry ID. Resolve only explicit aliases
+        # or the shared issuer+resolution-date key; never infer from company
+        # code alone.
+        for field in ("detail_registry_program_id", "canonical_key", "canonical_program_key"):
+            alias = (row.get(field) or "").strip()
+            if not alias or alias == pid:
+                continue
+            previous = master_by_alias.get(alias)
+            if previous and previous.get("program_id") != pid:
+                raise ValueError(f"ambiguous program alias {alias}: {previous.get('program_id')} vs {pid}")
+            master_by_alias[alias] = row
 
     event_ids = set()
     event_by_id = {}
@@ -132,17 +145,23 @@ def audit(master_rows, event_rows, monthly_rows):
 
     monthly_audit = []
     monthly_ids = set()
+    monthly_rows_by_program = defaultdict(list)
     for row in monthly_rows:
         pid = (row.get("program_id") or "").strip()
+        canonical_key = (row.get("canonical_program_key") or "").strip()
         sid = (row.get("source_disclosure_id") or "").strip()
         if sid in monthly_ids:
             raise ValueError(f"duplicate monthly source_disclosure_id: {sid}")
         monthly_ids.add(sid)
-        program = master_by_id.get(pid)
+        # Resolve a source-ledger ID through an explicit registry alias or
+        # canonical issuer+resolution key. Preserve the source ID in output.
+        program = (master_by_id.get(pid) or master_by_alias.get(pid)
+                   or master_by_alias.get(canonical_key))
+        resolved_pid = (program.get("program_id") or "").strip() if program else ""
         event = event_by_id.get(sid)
         code_match = bool(program and normalize_code(row.get("company_code")) ==
                           normalize_code(program.get("company_code")))
-        event_link_match = bool(event and event.get("canonical_program_id") == pid)
+        event_link_match = bool(event and event.get("canonical_program_id") == resolved_pid)
         if not program:
             status = "HOLD_MISSING_PROGRAM"
         elif event and not event_link_match:
@@ -153,8 +172,14 @@ def audit(master_rows, event_rows, monthly_rows):
             status = "SOURCE_EVENT_NOT_IN_31_ROW_SAMPLE"
         else:
             status = "MONTHLY_LINK_VALIDATED"
+        if program:
+            monthly_rows_by_program[resolved_pid].append(row)
         monthly_audit.append({
-            "program_id": pid, "source_disclosure_id": sid,
+            "program_id_input": pid,
+            "canonical_program_id": resolved_pid,
+            "program_alias_resolved": str(bool(program and pid != resolved_pid)).lower(),
+            "canonical_program_key": canonical_key,
+            "source_disclosure_id": sid,
             "reporting_period": row.get("reporting_period", ""),
             "source_event_exists_in_sample": str(bool(event)).lower(),
             "source_event_program_matches": str(event_link_match).lower(),
@@ -168,7 +193,7 @@ def audit(master_rows, event_rows, monthly_rows):
     program_summary = []
     for pid, program in sorted(master_by_id.items()):
         linked = [r for r in event_rows if (r.get("canonical_program_id") or "").strip() == pid]
-        months = [r for r in monthly_rows if (r.get("program_id") or "").strip() == pid]
+        months = monthly_rows_by_program.get(pid, [])
         program_summary.append({
             "program_id": pid,
             "company_code": program.get("company_code", ""),
