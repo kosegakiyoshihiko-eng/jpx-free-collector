@@ -61,7 +61,9 @@ with tempfile.TemporaryDirectory() as td:
     a1=next(r for r in events if r["id"]=="a1")
     a0=next(r for r in events if r["id"]=="a0")
     assert a1["source_company_code"]=="11110" and a1["normalized_company_code"]=="1111"
+    assert a1["market_data_code"]=="11110"
     assert a0["source_company_code"]=="1111" and a0["normalized_company_code"]=="1111"
+    assert a0["market_data_code"]=="11110"
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
     assert any(r["id"]=="d3" for r in events)
 
@@ -71,6 +73,7 @@ with tempfile.TemporaryDirectory() as td:
     mar=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-03")
     assert jan["research_eligible_asof_month_end"]=="False" and jan["eligibility_start_timestamp"]==""
     assert jan["company_code"]=="11110" and jan["normalized_company_code"]=="1111"
+    assert jan["market_data_code"]=="11110"
     assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
 
 print("PASS: sequential eligibility, no future backfill, hard cutoff, ToSTNeT route, as-of snapshots")
