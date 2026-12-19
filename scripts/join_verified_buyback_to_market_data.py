@@ -43,6 +43,16 @@ def positive_float(value, field):
     return x
 
 
+def has_executable_daily_bar(row):
+    """Daily-bar proxy only: require positive open and positive traded volume."""
+    try:
+        positive_float(row.get("open", ""), "entry_open")
+        positive_float(row.get("volume", ""), "entry_volume")
+        return True
+    except ValueError:
+        return False
+
+
 def unique_index(rows, keys, label):
     out = {}
     for row in rows:
@@ -71,6 +81,8 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
 
     price_dates = {}
     for row in prices:
+        if not has_executable_daily_bar(row):
+            continue
         code = market_data_code(row.get("company_code"))
         price_dates.setdefault(code, []).append(as_date(row["date"]))
     for code in price_dates:
@@ -108,8 +120,9 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
             "entry_open": "",
             "entry_close": "",
             "entry_volume": "",
-            "entry_policy": "next_issuer_session_open_conservative",
-            "entry_rule": "first issuer trading day strictly after disclosure date; not necessarily the first executable session if disclosure is before market close"
+            "entry_policy": "next_issuer_session_with_positive_volume_daily_bar_conservative",
+            "entry_executability_status": "NOT_YET_JOINED",
+            "entry_rule": "first issuer session strictly after disclosure date with positive open and positive volume; daily-bar proxy, not proof of an actual order fill; not necessarily the first executable session if disclosure is before market close"
         }
         if not row["amount_verified"]:
             row["status"] = "excluded_amount_unverified"
@@ -141,7 +154,8 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
 
         later_dates = [d for d in price_dates.get(code, []) if d > event_date]
         if not later_dates:
-            row["status"] = "missing_next_session_price"
+            row["status"] = "missing_next_session_executable_daily_bar"
+            row["entry_executability_status"] = "NO_POST_EVENT_BAR_WITH_POSITIVE_OPEN_AND_VOLUME"
             results.append(row)
             continue
         entry_date = later_dates[0]
@@ -150,6 +164,7 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
         row["entry_open"] = entry.get("open", "")
         row["entry_close"] = entry.get("close", "")
         row["entry_volume"] = entry.get("volume", "")
+        row["entry_executability_status"] = "POSITIVE_VOLUME_DAILY_BAR_PROXY_NOT_ACTUAL_ORDER_EXECUTION"
         row["status"] = "joined"
         results.append(row)
     return results
