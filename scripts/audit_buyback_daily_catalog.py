@@ -15,7 +15,6 @@ from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
 
-DEFAULT_DB = r"C:\Users\kose\Documents\日本株投資Vault\70_情報源\AI用\日本株日足\data\catalog.sqlite3"
 CODE_COLS = {
     "code", "symbol", "ticker", "ticker_code", "security_code", "issue_code",
     "instrument_code", "provider_symbol", "source_symbol", "local_code",
@@ -270,7 +269,7 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
 
 def main():
     ap = argparse.ArgumentParser(description="Read-only metadata-only coverage audit of buyback market-data codes")
-    ap.add_argument("--db", default=DEFAULT_DB)
+    ap.add_argument("--db", required=True, help="Explicit path to the existing local catalog.sqlite3; opened read-only")
     ap.add_argument("--cohort-csv", required=True, help="issuer_cohort.csv from the clean full-universe PIT artifact")
     ap.add_argument("--output-dir", required=True)
     ap.add_argument("--max-tables", type=int, default=5000)
