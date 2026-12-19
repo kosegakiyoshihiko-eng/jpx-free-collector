@@ -85,6 +85,43 @@ def valid_existing_pdf(path: Path):
     return {"bytes": len(data), "sha256": sha256_bytes(data)}
 
 
+def load_resume_ledger(output_dir: Path, candidate_sha: str, candidate_rows: list[dict]):
+    manifest_path = output_dir / "batch_manifest.json"
+    ledger_path = output_dir / "results.csv"
+    if not manifest_path.exists() and not ledger_path.exists():
+        return {}
+    if not manifest_path.is_file() or not ledger_path.is_file():
+        raise ValueError("incomplete resume state: both batch_manifest.json and results.csv are required")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("candidate_csv_sha256") != candidate_sha:
+        raise ValueError("resume candidate CSV SHA-256 mismatch; refusing to reuse cached PDFs")
+    if manifest.get("candidate_rows_total") != len(candidate_rows):
+        raise ValueError("resume candidate row count mismatch; refusing to reuse cached PDFs")
+    with ledger_path.open(encoding="utf-8-sig", newline="") as f:
+        prior_rows = list(csv.DictReader(f))
+    prior_by_index = {}
+    for prior in prior_rows:
+        try:
+            index = int(prior.get("candidate_index", ""))
+        except (TypeError, ValueError) as exc:
+            raise ValueError("resume ledger contains invalid candidate_index") from exc
+        if index in prior_by_index or not (0 <= index < len(candidate_rows)):
+            raise ValueError("resume ledger contains duplicate or out-of-range candidate_index")
+        source = candidate_rows[index]
+        expected = {
+            "disclosure_id": str(source.get("id", "")).strip(),
+            "publication_datetime": str(source.get("publication_datetime", "")),
+            "company_code": str(source.get("company_code", "")),
+            "company_name": str(source.get("company_name", "")),
+            "title": str(source.get("title", "")),
+            "document_url": str(source.get("document_url", "")),
+        }
+        if any(str(prior.get(key, "")) != value for key, value in expected.items()):
+            raise ValueError(f"resume ledger identity mismatch at candidate index {index}")
+        prior_by_index[index] = prior
+    return prior_by_index
+
+
 def safe_id(value: str) -> str:
     result = re.sub(r"[^A-Za-z0-9_-]", "_", str(value or ""))
     if not result:
@@ -124,6 +161,8 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
             + ", ".join(sorted(collisions))
         )
 
+    candidate_sha = hashlib.sha256(candidate_csv.read_bytes()).hexdigest()
+    resume_ledger = load_resume_ledger(output_dir, candidate_sha, rows)
     output_dir.mkdir(parents=True, exist_ok=True)
     pdf_dir = output_dir / "pdf"
     pdf_dir.mkdir(exist_ok=True)
@@ -145,12 +184,19 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
             "pdf_bytes": "", "pdf_sha256": "", "error": ""
         }
         dest = pdf_dir / (safe_id(doc_id) + ".pdf")
-        existing = valid_existing_pdf(dest)
-        if existing:
-            record.update(status="cached", pdf_path=str(dest.relative_to(output_dir)),
-                          pdf_bytes=existing["bytes"], pdf_sha256=existing["sha256"])
-            results.append(record)
-            continue
+        prior = resume_ledger.get(index)
+        if prior and prior.get("status") in {"downloaded", "cached"}:
+            prior_path = Path(str(prior.get("pdf_path", "")))
+            expected_relative = Path("pdf") / (safe_id(doc_id) + ".pdf")
+            if prior_path != expected_relative:
+                raise ValueError(f"resume ledger PDF path mismatch at candidate index {index}")
+            existing = valid_existing_pdf(dest)
+            if (existing and existing["sha256"] == str(prior.get("pdf_sha256", ""))
+                    and existing["bytes"] == int(prior.get("pdf_bytes", 0) or 0)):
+                record.update(status="cached", pdf_path=str(dest.relative_to(output_dir)),
+                              pdf_bytes=existing["bytes"], pdf_sha256=existing["sha256"])
+                results.append(record)
+                continue
 
         try:
             urls = candidate_pdf_urls(record["document_url"])
@@ -194,7 +240,6 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
     counts = {}
     for row in results:
         counts[row["status"]] = counts.get(row["status"], 0) + 1
-    candidate_sha = hashlib.sha256(candidate_csv.read_bytes()).hexdigest()
     manifest = {
         "schema_version": "1.0",
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
