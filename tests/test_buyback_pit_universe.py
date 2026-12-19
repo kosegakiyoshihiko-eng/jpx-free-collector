@@ -11,7 +11,7 @@ rows=[
  ["a0","2026-01-01 15:00:00","1111","A社","自己株式の取得状況に関するお知らせ","u0"],
  ["a1","2026-01-05 15:00:00","11110","A社","自己株式の取得に係る事項の決定に関するお知らせ","u1"],
  ["a2","2026-02-02 15:00:00","11110","A社","自己株式の取得状況に関するお知らせ","u2"],
- ["a3","2026-03-02 15:00:00","11110","A社","自己株式の取得状況に関するお知らせ","u3"],
+ ["a3","2026-03-02 15:00:00","11110","A新社","自己株式の取得状況に関するお知らせ","u3"],
  ["b1","2026-01-05 15:00:00","22220","B社","自己株式の取得に係る事項の決定に関するお知らせ","u4"],
  ["b2","2026-02-02 15:00:00","22220","B社","自己株式の取得状況に関するお知らせ","u5"],
  ["c1","2026-01-05 15:00:00","33330","C社","自己株式の取得に係る事項の決定に関するお知らせ","u6"],
@@ -48,6 +48,8 @@ with tempfile.TemporaryDirectory() as td:
     by={r["company_code"]:r for r in eligibility}
     assert by["11110"]["eligibility_trigger_disclosure_id"]=="a3"
     assert by["11110"]["monthly_status_count_at_eligibility"]=="2"
+    assert by["11110"]["company_name"]=="A新社"
+    assert by["11110"]["company_name_asof_timestamp"]=="2026-03-02 15:00:00"
     assert by["33330"]["eligibility_trigger_disclosure_id"]=="c3"
     assert "22220" not in by
     assert by["44440"]["eligibility_trigger_disclosure_id"]=="d3"
@@ -74,6 +76,9 @@ with tempfile.TemporaryDirectory() as td:
     assert jan["research_eligible_asof_month_end"]=="False" and jan["eligibility_start_timestamp"]==""
     assert jan["company_code"]=="11110" and jan["normalized_company_code"]=="1111"
     assert jan["market_data_code"]=="11110"
+    assert jan["company_name"]=="A社"
     assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
+    assert mar["company_name"]=="A新社"
+    assert mar["company_name_asof_timestamp"]=="2026-03-02 15:00:00"
 
 print("PASS: sequential eligibility, no future backfill, hard cutoff, ToSTNeT route, as-of snapshots")
