@@ -110,10 +110,18 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
     if any(not x for x in ids) or len(ids) != len(set(ids)):
         raise ValueError("candidate IDs must be non-empty and globally unique")
     safe_ids = [safe_id(value) for value in ids]
-    if len(safe_ids) != len(set(safe_ids)):
-        collisions = sorted({value for value in safe_ids if safe_ids.count(value) > 1})
+    safe_to_original = {}
+    collisions = set()
+    for original, safe in zip(ids, safe_ids):
+        previous = safe_to_original.get(safe)
+        if previous is not None and previous != original:
+            collisions.add(safe)
+        else:
+            safe_to_original[safe] = original
+    if collisions:
         raise ValueError(
-            "candidate IDs collide after filename sanitization: " + ", ".join(collisions)
+            "candidate IDs collide after filename sanitization: "
+            + ", ".join(sorted(collisions))
         )
 
     output_dir.mkdir(parents=True, exist_ok=True)
