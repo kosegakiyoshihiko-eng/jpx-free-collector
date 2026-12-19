@@ -52,7 +52,8 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
   ordered=sorted(g["rows"],key=lambda x:(x["publication_datetime"],x["disclosure_id"]))
   cnt=Counter(x["event_type"] for x in ordered)
   aliases=sorted({x["company_name"] for x in ordered if x["company_name"]})
-  cohort.append({"company_code":code,"source_company_codes":";".join(sorted({x["source_company_code"] for x in ordered})),"market_data_codes":";".join(sorted({x["market_data_code"] for x in ordered})),"company_name":ordered[0]["company_name"] if ordered else "","first_observed_company_name":ordered[0]["company_name"] if ordered else "","first_observed_company_name_at":ordered[0]["publication_datetime"] if ordered else "","observed_company_name_variants":";".join(aliases),"disclosure_count_full_history":len(ordered),"resolution_count_full_history":cnt["resolution_candidate"],"monthly_status_count_full_history":cnt["monthly_status_candidate"],"tostnet_count_full_history":cnt["tostnet_announcement"]+cnt["tostnet_result"],"first_date":g["first"],"last_date":g["last"],"cohort_rule":"all_issuers_in_candidate_input_no_future_based_selection","cohort_usage":"descriptive_only_not_for_historical_backtest_selection","classification_status":"title_metadata_screen_only_not_pdf_verified"})
+  first_named=next((x for x in ordered if x["company_name"]),ordered[0] if ordered else {})
+  cohort.append({"company_code":code,"source_company_codes":";".join(sorted({x["source_company_code"] for x in ordered})),"market_data_codes":";".join(sorted({x["market_data_code"] for x in ordered})),"company_name":first_named.get("company_name",""),"first_observed_company_name":first_named.get("company_name",""),"first_observed_company_name_at":first_named.get("publication_datetime",""),"observed_company_name_variants":";".join(aliases),"disclosure_count_full_history":len(ordered),"resolution_count_full_history":cnt["resolution_candidate"],"monthly_status_count_full_history":cnt["monthly_status_candidate"],"tostnet_count_full_history":cnt["tostnet_announcement"]+cnt["tostnet_result"],"first_date":g["first"],"last_date":g["last"],"cohort_rule":"all_issuers_in_candidate_input_no_future_based_selection","cohort_usage":"descriptive_only_not_for_historical_backtest_selection","classification_status":"title_metadata_screen_only_not_pdf_verified"})
  # Issuer-month snapshots become available at month-end and only accumulate prior published events.
  month_counts=defaultdict(Counter);month_names=defaultdict(list);month_source_codes=defaultdict(set);month_market_codes=defaultdict(set)
  for x in events:
@@ -66,8 +67,9 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
   # Use the last name value disclosed by this issuer in this month; carry it
   # forward only after that publication timestamp. Never use a future modal name.
   name_rows=month_names[key]
-  if name_rows:
-   latest_name_row=name_rows[-1]
+  named_rows=[x for x in name_rows if x["company_name"]]
+  if named_rows:
+   latest_name_row=named_rows[-1]
    current_names[code]=latest_name_row["company_name"]
    current_name_asof[code]=latest_name_row["publication_datetime"]
   rec={"company_code":code,"source_company_codes":";".join(sorted(month_source_codes[key])),"market_data_codes":";".join(sorted(month_market_codes[key])),"company_name":current_names.get(code,""),"company_name_asof_timestamp":current_name_asof.get(code,""),"event_month":month,"availability_timestamp":f"{year:04d}-{mon:02d}-{last:02d} 23:59:59","snapshot_rule":"counts_only_disclosures_published_on_or_before_month_end; company_name_asof_last_disclosed_name"}
