@@ -77,10 +77,10 @@ def compare_snapshots(
         raise FileNotFoundError("Both archived gzip CSV snapshots must exist.")
     if older_path == newer_path:
         raise ValueError("Older and newer snapshot paths must differ.")
-    if output_dir == older_path.parent or older_path.parent in output_dir.parents:
-        raise ValueError("Choose an output directory outside the older snapshot directory.")
-    if output_dir == newer_path.parent or newer_path.parent in output_dir.parents:
-        raise ValueError("Choose an output directory outside the newer snapshot directory.")
+    if output_dir == older_path.parent or output_dir in older_path.parents:
+        raise ValueError("Choose a separate output directory, not the older snapshot directory or its parent.")
+    if output_dir == newer_path.parent or output_dir in newer_path.parents:
+        raise ValueError("Choose a separate output directory, not the newer snapshot directory or its parent.")
 
     old_time = parse_iso(older_last_updated, "older_last_updated")
     new_time = parse_iso(newer_last_updated, "newer_last_updated")
