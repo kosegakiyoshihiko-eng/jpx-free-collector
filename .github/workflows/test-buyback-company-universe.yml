@@ -1,0 +1,32 @@
+name: Buyback company-universe regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build_buyback_program_candidate_universe.py"
+      - "tests/test_buyback_company_universe.py"
+      - ".github/workflows/test-buyback-company-universe.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/build_buyback_program_candidate_universe.py"
+      - "tests/test_buyback_company_universe.py"
+      - ".github/workflows/test-buyback-company-universe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  company-universe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile universe builder
+        run: python -m py_compile scripts/build_buyback_program_candidate_universe.py
+      - name: Run company-universe regressions
+        run: python tests/test_buyback_company_universe.py
