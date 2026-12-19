@@ -178,12 +178,16 @@ jobs:
         run: |
           mkdir -p resume
           gh run download "$RESUME_RUN_ID" --repo "$REPOSITORY" \
-            --name "buyback-pdf-$START_INDEX-$END_INDEX" --dir resume || true
-          RESUME_PDF_DIR="$(find resume -type d -name pdf -print -quit)"
-          if [ -n "$RESUME_PDF_DIR" ]; then
-            mkdir -p buyback_pdf_batch
-            cp -a "$RESUME_PDF_DIR" buyback_pdf_batch/
+            --name "buyback-pdf-$START_INDEX-$END_INDEX" --dir resume
+          RESUME_MANIFEST="$(find resume -type f -name batch_manifest.json -print -quit)"
+          if [ -z "$RESUME_MANIFEST" ]; then
+            echo "FAILED: requested resume artifact has no batch_manifest.json."
+            exit 1
           fi
+          RESUME_BATCH_DIR="$(dirname "$RESUME_MANIFEST")"
+          test -f "$RESUME_BATCH_DIR/results.csv"
+          mkdir -p buyback_pdf_batch
+          cp -a "$RESUME_BATCH_DIR/." buyback_pdf_batch/
       - name: Download PDF batch with retries, hashes and explicit failure ledger
         id: download
         env:
