@@ -14,3 +14,8 @@ for title,text,expected_type,expected_evidence in cases:
  assert r['event_type']==expected_type,(title,r)
  assert r['actual_execution_evidence']==expected_evidence,(title,r)
 print('PASS',len(cases),'event classification fixtures')
+# Redemption of preferred shares under their contractual acquisition clause is not a common-share buyback.
+r=classify('Ｅ種優先株式に係る金銭対価の取得条項の行使によるＥ種優先株式（自己株式）の取得完了に関するお知らせ','取得条項に基づき金銭を対価として取得')
+assert r['event_type']=='preferred_share_redemption' and r['actual_execution_evidence']=='not_common_share_buyback',r
+print('PASS: preferred-share redemption is separated from ordinary buyback')
+
