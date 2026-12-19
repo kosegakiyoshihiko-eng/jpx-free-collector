@@ -64,7 +64,24 @@ Until JPXI gives written clarification:
 
 A local-PC-only API/CLI acquisition and computation workflow is a candidate architecture, not a confirmed legal interpretation. The user should manually submit any JPXI inquiry; no inquiry was sent automatically.
 
-## 5. Current execution status
+## 5. Buyback-specific local daily-catalog coverage audit
+
+A separate read-only script, `scripts/audit_buyback_daily_catalog.py`, is now available for local execution against the existing SQLite daily catalog. It accepts the `issuer_cohort.csv` from the clean full-universe artifact and:
+- enumerates candidate market-data codes (currently 2,395);
+- inspects SQLite table schemas and direct code/date columns;
+- checks code aliases, including four/five-digit variants and common .T/TSE prefixes;
+- reports per-code row counts, date coverage, duplicate code/date pairs, missing direct matches, and ambiguous/multiple stored aliases;
+- writes metadata-only JSON/CSV outputs and never prints OHLCV values.
+
+The source database is opened with SQLite `mode=ro` and `PRAGMA query_only=ON`. The script does not modify tables, indexes, database pages, WAL checkpoints, or source files. If the catalog stores internal series IDs rather than a direct code/date pair, the output explicitly reports that a master-table join is required; it does not infer that a security is absent.
+
+Synthetic regression run `50496090621` passed: direct-series match, missing-series status, multiple stored aliases, ambiguous 4/5-digit mapping, no price-value output, and source database hash unchanged.
+
+**The real local database has not been read by this Work Cloud session.** The local audit must run on the user's PC against:
+`C:\Users\kose\Documents\日本株投資Vault\70_情報源\AI用\日本株日足\data\catalog.sqlite3`
+using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No DB copy or raw prices should be uploaded to GitHub/Drive/ChatGPT. Return only the metadata-only audit output if its source terms permit sharing.
+
+## 6. Current execution status
 
 - Dynamic point-in-time universe builder: implemented.
 - Synthetic no-lookahead regression: PASS (GitHub Actions run 50450039592).
