@@ -164,6 +164,9 @@ jobs:
           assert all(r["availability_timestamp"] == r["publication_datetime"] for r in pit_events)
           assert all(r["availability_timestamp_source"] == "Yanoshin third-party TDnet index" for r in pit_events)
           assert all(r["availability_timestamp_verification_status"] == "not_independently_verified_against_official_TDnet_history" for r in pit_events)
+          assert all(r["eligibility_scope"] == "issuer_level_title_activity_screen_not_program_linked" for r in pit_events)
+          assert all(r["eligibility_scope"] == "issuer_level_title_activity_screen_not_program_linked" for r in elig)
+          assert all(r["eligibility_scope"] == "issuer_level_title_activity_screen_not_program_linked" for r in pit_months)
           # Recompute sequential eligibility from event rows; no event may be marked
           # eligible before the first row at which the fixed rule is met.
           by_code = defaultdict(list)
@@ -262,6 +265,9 @@ jobs:
               "sequential_pit_event_rows": len(pit_events),
               "sequential_pit_issuers": len({r["company_code"] for r in pit_events}),
               "eligible_issuers_by_cutoff": len(elig),
+              "eligibility_scope": "issuer_level_title_activity_screen_not_program_linked",
+              "broad_event_type_counts": dict(Counter(r["event_type"] for r in pit_events)),
+              "candidate_event_type_counts": dict(Counter(r["event_type"] for r in loss_events)),
               "sequential_pit_month_rows": len(pit_months),
               "issuer_name_alias_episodes": len(alias_rows),
               "issuers_with_multiple_source_name_variants": len({r["company_code"] for r in alias_rows if sum(1 for x in alias_rows if x["company_code"] == r["company_code"]) > 1}),
