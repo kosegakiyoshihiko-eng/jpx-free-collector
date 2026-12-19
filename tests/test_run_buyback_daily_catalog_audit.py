@@ -63,6 +63,26 @@ with tempfile.TemporaryDirectory() as td:
     assert manifest["snapshot_path"] == result["snapshot_path"]
     assert manifest["coverage_audit"]["candidate_codes_without_direct_price_data_or_unresolved"] == 1
 
+    # Re-running into an existing output directory must fail before overwriting
+    # any prior report, snapshot or CSV.
+    manifest_path = Path(result["combined_manifest"])
+    manifest_before = hashlib.sha256(manifest_path.read_bytes()).hexdigest()
+    try:
+        mod.run(db, cohort, out)
+    except FileExistsError as exc:
+        assert "already exists" in str(exc)
+    else:
+        raise AssertionError("existing audit output directory must fail closed")
+    assert hashlib.sha256(manifest_path.read_bytes()).hexdigest() == manifest_before
+
+    # An output directory that contains the source database is also prohibited.
+    try:
+        mod.run(db, cohort, root)
+    except ValueError as exc:
+        assert "neither contains nor is inside" in str(exc)
+    else:
+        raise AssertionError("source-containing output directory must fail closed")
+
     # Output must not contain raw OHLCV values from the source database.
     for path in out.rglob("*"):
         if path.is_file() and path.suffix.lower() in {".json", ".csv"}:
@@ -74,7 +94,7 @@ with tempfile.TemporaryDirectory() as td:
     try:
         mod.run(db, cohort, source_dir / "bad_output")
     except ValueError as exc:
-        assert "outside the source database directory" in str(exc)
+        assert "neither contains nor is inside" in str(exc)
     else:
         raise AssertionError("unsafe output directory was not rejected")
 
