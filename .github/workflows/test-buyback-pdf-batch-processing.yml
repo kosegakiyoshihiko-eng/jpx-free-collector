@@ -1,0 +1,40 @@
+name: Buyback PDF batch processing tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/process_buyback_pdf_batch.py"
+      - "scripts/classify_buyback_disclosures.py"
+      - "scripts/extract_buyback_events.py"
+      - "scripts/parse_buyback_fields.py"
+      - "tests/test_buyback_pdf_batch_processing.py"
+      - ".github/workflows/test-buyback-pdf-batch-processing.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/process_buyback_pdf_batch.py"
+      - "scripts/classify_buyback_disclosures.py"
+      - "scripts/extract_buyback_events.py"
+      - "scripts/parse_buyback_fields.py"
+      - "tests/test_buyback_pdf_batch_processing.py"
+      - ".github/workflows/test-buyback-pdf-batch-processing.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pdf-processing-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install PDF text extraction dependency
+        run: python -m pip install --disable-pip-version-check pymupdf
+      - name: Compile
+        run: python -m py_compile scripts/process_buyback_pdf_batch.py tests/test_buyback_pdf_batch_processing.py
+      - name: Run deterministic PDF processing tests
+        run: python tests/test_buyback_pdf_batch_processing.py
