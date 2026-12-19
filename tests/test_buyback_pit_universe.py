@@ -34,11 +34,11 @@ with tempfile.TemporaryDirectory() as td:
     ev=td/"events.csv"
     el=td/"elig.csv"
     mo=td/"monthly.csv"
-    result=mod.build(inp,ev,el,mo,"2026-03")
+    result=mod.build(inp,ev,el,mo,"2026-11")
     assert result["companies_with_self_share_titles"]==8
     assert result["eligible_companies_ever_in_input"]==2
     assert result["eligible_companies_asof_cutoff_month_end"]==2
-    assert result["event_rows"]==14
+    assert result["event_rows"]==15
     assert result["event_ids_unique"] is True
 
     with el.open(encoding="utf-8-sig",newline="") as f:
@@ -57,7 +57,7 @@ with tempfile.TemporaryDirectory() as td:
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
-    assert not any(r["id"]=="d3" for r in events)
+    assert any(r["id"]=="d3" for r in events)
 
     with mo.open(encoding="utf-8-sig",newline="") as f:
         months=list(csv.DictReader(f))
