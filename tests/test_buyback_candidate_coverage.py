@@ -22,17 +22,26 @@ with tempfile.TemporaryDirectory() as tmp:
         ["5", "2026-01-05 10:00:00", "4567", "E", "自己株式（普通株式）の取得状況及び取得終了に関するお知らせ", "https://x/5.pdf"],
         ["6", "2026-01-06 10:00:00", "6789", "F", "自己株式の市場買い付けに関するお知らせ", "https://x/6.pdf"],
         ["7", "2026-01-07 10:00:00", "7890", "G", "自己株取得に係る事項の決定に関するお知らせ", "https://x/7.pdf"],
+        ["8", "2026-01-08 10:00:00", "1111", "H", "譲渡制限付株式報酬としての自己株式の処分に関するお知らせ", "https://x/8.pdf"],
+        ["9", "2026-01-09 10:00:00", "2222", "I", "自己株式の消却に関するお知らせ", "https://x/9.pdf"],
     ]
     with all_path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f); w.writerow(fields); w.writerows(all_rows)
     with candidate_path.open("w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f); w.writerow(fields); w.writerow(all_rows[0])
     result = mod.audit(all_path, candidate_path, root / "out")
-    assert result["all_disclosure_rows"] == 7
+    assert result["all_disclosure_rows"] == 9
     assert result["candidate_rows"] == 1
     assert result["missed_keyword_candidate_rows"] == 5
     assert result["missed_correction_rows"] == 1
     assert result["missed_non_correction_rows"] == 4
-    assert result["unmatched_self_share_title_rows"] == 0
+    assert result["unmatched_self_share_title_rows"] == 2
+    assert result["unmatched_self_share_title_categories"]["equity_compensation_or_disposal"] == 1
+    assert result["unmatched_self_share_title_categories"]["treasury_share_cancellation"] == 1
+    unmatched_csv = root / "out" / "unmatched_self_share_titles.csv"
+    with unmatched_csv.open(encoding="utf-8-sig", newline="") as f:
+        unmatched_output = list(csv.DictReader(f))
+    assert len(unmatched_output) == 2
+    assert all(r["audit_category"] for r in unmatched_output)
     assert (root / "out" / "missed_candidate_review.csv").exists()
 print("PASS: title coverage, correction separation, candidate review outputs")
