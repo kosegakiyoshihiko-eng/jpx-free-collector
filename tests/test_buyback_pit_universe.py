@@ -52,8 +52,8 @@ with tempfile.TemporaryDirectory() as td:
 
     with ev.open(encoding="utf-8-sig",newline="") as f:
         events=list(csv.DictReader(f))
-    assert {r["id"] for r in events if r["id"] in {"947992","1020511","1086452","1253935"}} == {"e1","f1","g1","h1"}
-    assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"e1","f1","g1","h1"})
+    assert {r["id"] for r in events if r["id"] in {"947992","1020511","1086452","1253935"}} == {"947992","1020511","1086452","1253935"}
+    assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"947992","1020511","1086452","1253935"})
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
