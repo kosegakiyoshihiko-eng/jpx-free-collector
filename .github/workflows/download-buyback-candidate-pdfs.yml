@@ -38,6 +38,19 @@ on:
         required: false
         default: ""
         type: string
+      authorization_status:
+        description: Set confirmed only after written JPX permission or a valid license is obtained
+        required: true
+        default: "not_confirmed"
+        type: choice
+        options:
+          - not_confirmed
+          - confirmed
+      permission_reference:
+        description: Reference to the written permission or license; required when confirmed
+        required: false
+        default: ""
+        type: string
 
 permissions:
   actions: read
@@ -55,6 +68,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Enforce written JPX permission or license gate
+        env:
+          AUTHORIZATION_STATUS: ${{ inputs.authorization_status }}
+          PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
+        run: |
+          if [ "$AUTHORIZATION_STATUS" != "confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
+            echo "BLOCKED: JPX bulk retrieval requires written permission or a valid license reference."
+            exit 1
+          fi
       - name: Download the completed metadata artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -105,7 +127,7 @@ jobs:
     timeout-minutes: 360
     strategy:
       fail-fast: false
-      max-parallel: 2
+      max-parallel: 1
       matrix:
         include: ${{ fromJson(needs.prepare.outputs.matrix) }}
     steps:
@@ -150,7 +172,9 @@ jobs:
             --end-index ${{ matrix.end }} \
             --output-dir buyback_pdf_batch \
             --delay-seconds ${{ inputs.delay_seconds }} \
-            --max-retries 4 --timeout 45
+            --max-retries 4 --timeout 45 \
+            --authorization-confirmed \
+            --authorization-reference "${{ inputs.permission_reference }}"
           code=$?
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
