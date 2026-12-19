@@ -325,3 +325,46 @@ assert kddi_byid["K3"]["program_id"]==kddi_byid["K1"]["program_id"]
 assert kddi_byid["K4"]["program_id"]==kddi_byid["K1"]["program_id"]
 assert kddi_byid["K4"]["program_closure_signal"] is True
 print("PASS: title-only program anchors remain provisional; tender-offer result and monthly events link as program legs")
+
+
+# Registry rows without a third-party disclosure ID can still anchor by exact
+# issuer + official resolution date. Ambiguous same-day registry anchors fail closed.
+date_registry = [
+ {"program_id":"PDATE","company_code":"1234","resolution_date":"2026-03-10",
+  "period_start":"2026-03-11","period_end":"2026-12-31","source_level":"issuer_pdf_verified"}
+]
+date_link = mod.link_programs([
+ {"disclosure_id":"D1","company_code":"12340","publication_datetime":"2026-03-10T15:30:00",
+  "event_type":"resolution_candidate","title":"自己株式取得に係る事項の決定に関するお知らせ"}
+], registry=date_registry)[0]
+assert date_link["program_id"]=="PDATE"
+assert date_link["link_method"]=="verified_registry_resolution_date_match"
+assert date_link["link_confidence"]=="high"
+assert date_link["program_link_review_required"] is False
+
+ambiguous_date_registry = date_registry + [
+ {"program_id":"PDATE2","company_code":"12340","resolution_date":"2026-03-10",
+  "period_start":"2026-03-11","period_end":"2026-12-31","source_level":"issuer_pdf_verified"}
+]
+ambiguous_date = mod.link_programs([
+ {"disclosure_id":"D2","company_code":"12340","publication_datetime":"2026-03-10T15:30:00",
+  "event_type":"resolution_candidate","title":"自己株式取得に係る事項の決定に関するお知らせ"}
+], registry=ambiguous_date_registry)[0]
+assert ambiguous_date["program_id"] is None
+assert ambiguous_date["link_method"]=="ambiguous_registry_match"
+assert set(ambiguous_date["candidate_program_ids"].split(";"))=={"PDATE","PDATE2"}
+assert ambiguous_date["program_link_review_required"] is True
+
+provisional_date_registry = [
+ {"program_id":"PDATE3","company_code":"1234","resolution_date":"2026-03-10",
+  "period_start":"2026-03-11","period_end":"2026-12-31",
+  "source_level":"issuer_pdf_verified_actual_amount_unverified"}
+]
+provisional_date = mod.link_programs([
+ {"disclosure_id":"D3","company_code":"12340","publication_datetime":"2026-03-10T15:30:00",
+  "event_type":"resolution_candidate","title":"自己株式取得に係る事項の決定に関するお知らせ"}
+], registry=provisional_date_registry)[0]
+assert provisional_date["program_id"]=="PDATE3"
+assert provisional_date["link_confidence"]=="low"
+assert provisional_date["program_link_review_required"] is True
+print("PASS: exact issuer/date registry anchors, ambiguity fail-closed, and provisional source-level confidence")
