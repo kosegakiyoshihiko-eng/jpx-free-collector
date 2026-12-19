@@ -37,3 +37,10 @@ assert summary["official_timestamp_verified"] is False
 assert summary["pdf_content_verified"] is False
 assert summary["program_link_assigned"] is False
 print("PASS: exact-ID public index probe, normalized issuer code, parallel canonical keys, source hold preservation, mismatch/duplicate fail-closed, no official timestamp or PDF claim")
+
+
+# Yanoshin JSON2 may wrap each row in a top-level Tdnet object.
+wrapped=[{"Tdnet":metadata[0]},{"Tdnet":metadata[1]}]
+assert mod.unwrap_items(wrapped)==metadata[:2]
+assert mod.unwrap_items(metadata[:2])==metadata[:2]
+print("PASS: Yanoshin JSON2 Tdnet envelope unwrapping")
