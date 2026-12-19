@@ -170,7 +170,7 @@ def link_programs(records, max_age_days=400, registry=None):
                             or any(marker in source_level for marker in (
                                 "provisional_metadata_link_only", "actual_totals_unverified",
                                 "actual_amount_unverified", "actual_shares_unverified",
-                                "monthly_actuals_unverified", "source_reconciliation_required"
+                                "monthly_actuals_unverified"
                             ))
                         )
                         result.update(
@@ -196,7 +196,7 @@ def link_programs(records, max_age_days=400, registry=None):
                         "provisional_metadata_link_only", "actual_totals_unverified",
                         "actual_amount_unverified", "actual_shares_unverified",
                         "monthly_actuals_unverified", "title_metadata_candidate_only",
-                        "candidate_unverified", "source_reconciliation_required"
+                        "candidate_unverified"
                     ))
                 )
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_resolution_anchor",
@@ -241,7 +241,7 @@ def link_programs(records, max_age_days=400, registry=None):
                     or any(marker in source_level for marker in (
                         "provisional_metadata_link_only", "actual_totals_unverified",
                         "actual_amount_unverified", "actual_shares_unverified",
-                        "monthly_actuals_unverified", "source_reconciliation_required"
+                        "monthly_actuals_unverified"
                     ))
                 )
                 result.update(
@@ -340,7 +340,7 @@ def link_programs(records, max_age_days=400, registry=None):
                         "provisional_metadata_link_only", "actual_totals_unverified",
                         "actual_amount_unverified", "actual_shares_unverified",
                         "monthly_actuals_unverified", "title_metadata_candidate_only",
-                        "candidate_unverified", "source_reconciliation_required"
+                        "candidate_unverified"
                     ))
                 )
                 tender_leg = event_type in {"tender_offer_result", "issuer_tender_offer_result",
