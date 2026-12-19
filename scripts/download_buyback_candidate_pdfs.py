@@ -109,6 +109,12 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
     ids = [str(r.get("id", "")).strip() for r in rows]
     if any(not x for x in ids) or len(ids) != len(set(ids)):
         raise ValueError("candidate IDs must be non-empty and globally unique")
+    safe_ids = [safe_id(value) for value in ids]
+    if len(safe_ids) != len(set(safe_ids)):
+        collisions = sorted({value for value in safe_ids if safe_ids.count(value) > 1})
+        raise ValueError(
+            "candidate IDs collide after filename sanitization: " + ", ".join(collisions)
+        )
 
     output_dir.mkdir(parents=True, exist_ok=True)
     pdf_dir = output_dir / "pdf"
