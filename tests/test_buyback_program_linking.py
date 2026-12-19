@@ -226,3 +226,25 @@ assert tm_byid["1296791"]["program_id"]=="BBP-TM-20260520-8766"
 assert tm_byid["1270147"]["program_closure_signal"] is True
 assert tm_byid["1296791"]["program_closure_signal"] is True
 print("PASS: Tokyo Marine actual parallel resolutions, body/title links and separate completions")
+
+
+# 4-digit and 5-digit issuer code variants must share one normalized event stream.
+mixed_codes = mod.link_programs([
+ {"disclosure_id":"R4","company_code":"1234","publication_datetime":"2026-01-05T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"M4","company_code":"12340","publication_datetime":"2026-02-02T15:30:00","event_type":"market_buyback_status_or_result"},
+])
+mixed={r["disclosure_id"]:r for r in mixed_codes}
+assert mixed["R4"]["program_id"] == mixed["M4"]["program_id"]
+assert mixed["M4"]["link_method"] == "latest_active_resolution_heuristic"
+assert mixed["M4"]["link_confidence"] == "low"
+assert mixed["M4"]["program_link_review_required"] is True
+
+# Missing issuer codes are isolated and cannot create synthetic program IDs.
+missing_codes = mod.link_programs([
+ {"disclosure_id":"RM1","company_code":"","publication_datetime":"2026-01-05T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"MM1","company_code":"","publication_datetime":"2026-02-02T15:30:00","event_type":"market_buyback_status_or_result"},
+])
+assert len(missing_codes) == 2
+assert all(r["program_id"] is None for r in missing_codes)
+assert all(r["link_method"] == "missing_company_code" for r in missing_codes)
+print("PASS: normalized 4/5-digit issuer grouping and missing-code fail-closed behavior")
