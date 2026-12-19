@@ -47,6 +47,30 @@ Existing 50-document holdout evidence was reused, not recollected:
 - This is a 50-document parser regression sample, not proof that all 28,912 candidates have been processed or that all possible PDF layouts are covered.
 - The old artifact's `summary.json` still labels parser results `FETCH_PASS_PARSER_UNVALIDATED`; the later 50-document manual audit passes are recorded in the Actions logs. This artifact-summary inconsistency remains a documentation defect to correct in a future validation run.
 
+## 2026-12-19 PIT, code-key and market-join hardening
+
+The point-in-time candidate panel now treats its input as the authoritative, already-screened candidate CSV. It no longer performs a second title-keyword filter. A regression fixture deliberately includes a candidate title outside the local keyword vocabulary and verifies that all 13/13 input IDs survive. Event output preserves:
+- `source_company_code`: exact source value;
+- `company_code`: normalized four-digit project key where the source is a five-digit code ending in zero;
+- `market_data_code`: five-digit market-data key (four-digit numeric codes receive a trailing zero).
+
+The separate broad PIT eligibility universe continues to retain the raw source code as `company_code`, and now also emits `source_company_code`, `normalized_company_code`, and `market_data_code`. It reports normalization collisions instead of silently merging raw identifiers. The synthetic regression deliberately includes both `1111` and `11110`; they map to the same normalized/market key but remain separate raw-code groups pending a stable issuer/security identity map. This is an explicit unresolved identity issue, not an automatic merge rule.
+
+The verified-event-to-market-data join now uses `market_data_code` when present and normalizes four-digit numeric price/valuation keys to the corresponding five-digit market key. It still enforces:
+- market capitalization strictly before the disclosure date;
+- entry on the first issuer trading day strictly after the disclosure date;
+- verified incremental actual amount only (never cumulative totals);
+- duplicate price/valuation key rejection.
+
+This join is not an alpha backtest and does not calculate forward returns.
+
+Regression evidence on the current audit branch:
+- `50492551387`: lossless candidate PIT panel, raw/canonical/market code outputs — PASS.
+- `50492614496`: PIT eligibility, normalization collision diagnostics, and canonical program alias/monthly integration — PASS.
+- `50492767907`: four/five-digit event-to-market join, lagged valuation, next-session entry, and duplicate-key rejection — PASS.
+- `50492614485`: downloader, extraction/OCR, event admission, program-event and PIT regression suite — PASS.
+- `50492614514`: PDF processing plus fail-closed holdout rights-gate regression — PASS.
+
 ## Entity model
 
 ### Company
