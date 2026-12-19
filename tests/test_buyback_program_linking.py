@@ -276,7 +276,16 @@ assert explicit_byid["E2"]["program_link_review_required"] is True
 assert explicit_byid["E3"]["program_id"] is None
 assert explicit_byid["E3"]["link_method"]=="explicit_reference_missing_or_ambiguous_registry_program"
 assert explicit_byid["E3"]["program_link_review_required"] is True
-print("PASS: explicit program references validated against registry identity and issuer code")
+
+_unverified_explicit = mod.link_programs([
+ {"disclosure_id":"E4","company_code":"12340","publication_datetime":"2026-02-01T15:30:00",
+  "event_type":"market_buyback_status_or_result","explicit_program_id":"P-EXPLICIT"}
+])
+assert _unverified_explicit[0]["program_id"]=="P-EXPLICIT"
+assert _unverified_explicit[0]["link_method"]=="explicit_reference_without_registry_review"
+assert _unverified_explicit[0]["link_confidence"]=="medium"
+assert _unverified_explicit[0]["program_link_review_required"] is True
+print("PASS: explicit program references validated against registry identity, issuer code and evidence status")
 
 
 # The committed IA Group registry has verified share counts but an explicitly
@@ -285,11 +294,12 @@ with open("data/verified_buyback_program_registry_yoshicon_ia.csv", encoding="ut
     _actual_registry = list(csv.DictReader(f))
 _actual_ia = next(r for r in _actual_registry if r["company_code"] == "7509")
 _actual_ia_links = mod.link_programs([
-    {"disclosure_id":"853003","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+    {"disclosure_id":"853003","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution","explicit_program_id":_actual_ia["program_id"]},
     {"disclosure_id":"859603","company_code":"75090","publication_datetime":"2022-06-02T10:00:00","event_type":"market_buyback_status_or_result"},
 ], registry=[_actual_ia])
 _actual_ia_byid = {r["disclosure_id"]:r for r in _actual_ia_links}
 assert _actual_ia_byid["853003"]["link_confidence"] == "low"
+assert _actual_ia_byid["853003"]["link_method"] == "explicit_reference_registry_validated_provisional"
 assert _actual_ia_byid["853003"]["program_link_review_required"] is True
 assert _actual_ia_byid["859603"]["link_confidence"] == "low"
 assert _actual_ia_byid["859603"]["program_link_review_required"] is True
