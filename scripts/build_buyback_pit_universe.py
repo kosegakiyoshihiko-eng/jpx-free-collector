@@ -136,6 +136,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             out["company_name_asof_timestamp"] = current_company_name_asof
             out.update({
                 "event_type": et,
+                "eligibility_scope": "issuer_level_title_activity_screen_not_program_linked",
                 "availability_timestamp": dt.isoformat(sep=" "),
                 "availability_timestamp_source": "Yanoshin third-party TDnet index",
                 "availability_timestamp_verification_status": "not_independently_verified_against_official_TDnet_history",
@@ -157,6 +158,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 "company_name_asof_timestamp": eligible_company_name_asof,
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" "),
                 "eligibility_trigger_disclosure_id": trigger_id,
+                "eligibility_scope": "issuer_level_title_activity_screen_not_program_linked",
                 "resolution_count_at_eligibility": eligibility_counts["resolution"],
                 "monthly_status_count_at_eligibility": eligibility_counts["monthly_status"],
                 "tostnet_count_at_eligibility": eligibility_counts["tostnet"],
@@ -190,6 +192,7 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 "cumulative_monthly_status_count": running["monthly_status_candidate"],
                 "cumulative_tostnet_count": running["tostnet_announcement"] + running["tostnet_result"],
                 "research_eligible_asof_month_end": eligible_asof,
+                "eligibility_scope": "issuer_level_title_activity_screen_not_program_linked",
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" ") if eligible_asof else "",
                 "classification_status": "title_metadata_screen_only"
             })
