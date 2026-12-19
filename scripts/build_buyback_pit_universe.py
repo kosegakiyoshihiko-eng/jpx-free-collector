@@ -137,6 +137,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
             out.update({
                 "event_type": et,
                 "availability_timestamp": dt.isoformat(sep=" "),
+                "availability_timestamp_source": "Yanoshin third-party TDnet index",
+                "availability_timestamp_verification_status": "not_independently_verified_against_official_TDnet_history",
                 "cumulative_resolution_count": counts["resolution_candidate"],
                 "cumulative_monthly_status_count": counts["monthly_status_candidate"],
                 "cumulative_tostnet_count": counts["tostnet_announcement"] + counts["tostnet_result"],
@@ -182,6 +184,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 "company_name_asof_timestamp": current_company_name_asof,
                 "snapshot_month": ym,
                 "available_at": asof.isoformat(sep=" "),
+                "availability_timestamp_source": "derived month-end from third-party index publication_datetime",
+                "availability_timestamp_verification_status": "not_independently_verified_against_official_TDnet_history",
                 "cumulative_resolution_count": running["resolution_candidate"],
                 "cumulative_monthly_status_count": running["monthly_status_candidate"],
                 "cumulative_tostnet_count": running["tostnet_announcement"] + running["tostnet_result"],
