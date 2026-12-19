@@ -156,16 +156,17 @@ with tempfile.TemporaryDirectory() as td:
         raise AssertionError("tampered ledger must fail closed")
 
 # Official DiscDate must agree with the date encoded in DiscNo.
-bad_date = root / "bad-disc-date.csv"
-bad_rows = [dict(x) for x in rows]
-bad_rows[0]["disc_date"] = "2026-04-02"
-write_candidates(bad_date, bad_rows)
-try:
-    mod.load_candidate_rows(bad_date)
-except ValueError as exc:
-    assert "DiscDate does not match official DiscNo date" in str(exc)
-else:
-    raise AssertionError("mismatched DiscDate/DiscNo must fail closed")
+with tempfile.TemporaryDirectory() as bad_td:
+    bad_date = Path(bad_td) / "bad-disc-date.csv"
+    bad_rows = [dict(x) for x in rows]
+    bad_rows[0]["disc_date"] = "2026-04-02"
+    write_candidates(bad_date, bad_rows)
+    try:
+        mod.load_candidate_rows(bad_date)
+    except ValueError as exc:
+        assert "DiscDate does not match official DiscNo date" in str(exc)
+    else:
+        raise AssertionError("mismatched DiscDate/DiscNo must fail closed")
 
 # URL/redirect boundary tests: only HTTPS public-looking hosts, no credentials/local IPs.
 for bad in ("http://files.example/a.pdf", "https://user:pass@files.example/a.pdf",
