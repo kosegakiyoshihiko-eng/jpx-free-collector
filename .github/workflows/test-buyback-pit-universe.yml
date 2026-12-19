@@ -1,0 +1,32 @@
+name: Buyback point-in-time universe regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/build_buyback_pit_universe.py"
+      - "tests/test_buyback_pit_universe.py"
+      - ".github/workflows/test-buyback-pit-universe.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/build_buyback_pit_universe.py"
+      - "tests/test_buyback_pit_universe.py"
+      - ".github/workflows/test-buyback-pit-universe.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pit-universe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile point-in-time builder
+        run: python -m py_compile scripts/build_buyback_pit_universe.py
+      - name: Run no-lookahead regression tests
+        run: python tests/test_buyback_pit_universe.py
