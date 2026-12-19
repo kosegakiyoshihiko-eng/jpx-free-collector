@@ -11,6 +11,12 @@ EVENT_TYPES=("resolution_candidate","monthly_status_candidate","tostnet_announce
 def normalize_code(value):
  c=str(value or "").strip()
  return c[:4] if len(c)==5 and c.endswith("0") and c[:4].isdigit() else c
+def month_range(start_ym,end_ym):
+ y,m=map(int,start_ym.split("-"));ey,em=map(int,end_ym.split("-"))
+ while (y,m)<=(ey,em):
+  yield f"{y:04d}-{m:02d}"
+  m+=1
+  if m==13:y+=1;m=1
 def classify_title(title):
  t=title or ""
  if "訂正" in t:return "correction"
