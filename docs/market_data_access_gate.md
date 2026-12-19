@@ -219,3 +219,16 @@ A unique issuer/date or program-period match is not permission to backtest. All 
 6. Continue PDF extraction, program-level actual reconciliation, independent QA, and only then design a pre-registered cost-aware walk-forward test.
 
 **No backtest or investment signal is approved.** The 21 source-reviewed programs are a curated validation set; the full candidate universe still requires program-level verification and market-data coverage.
+
+
+### 9.6 2026-12-20 regression re-execution
+
+Local synthetic regressions passed for:
+- sequential PIT classifier and KDDI tender-offer event split;
+- lossless event panel classifier;
+- company-universe code/name normalization;
+- program linker (4/5-digit codes, missing-code fail-closed, explicit IDs, unverified actuals, exact issuer/date anchor, ambiguous same-date registry, overlapping active programs);
+- 21-program registry reconciliation and arithmetic;
+- local-only full-universe program-link builder, including registry-only retention and duplicate-ID rejection.
+
+The prior G5 schema-candidate audit, official TDnet gzip comparator, and verified event-to-market-data join synthetic regressions also passed. These are synthetic/code regressions only; no user-PC SQLite database, official five-year TDnet bulk file, or all 4,342 candidate PDFs have been inspected.
