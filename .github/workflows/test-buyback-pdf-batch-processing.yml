@@ -12,13 +12,7 @@ on:
   push:
     branches:
       - "audit/**"
-    paths:
-      - "scripts/process_buyback_pdf_batch.py"
-      - "scripts/classify_buyback_disclosures.py"
-      - "scripts/extract_buyback_events.py"
-      - "scripts/parse_buyback_fields.py"
-      - "tests/test_buyback_pdf_batch_processing.py"
-      - ".github/workflows/test-buyback-pdf-batch-processing.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
