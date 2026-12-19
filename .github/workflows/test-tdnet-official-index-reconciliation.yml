@@ -1,0 +1,32 @@
+name: Official TDnet index reconciliation tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_tdnet_official_index.py"
+      - "tests/test_tdnet_official_index_reconciliation.py"
+      - ".github/workflows/test-tdnet-official-index-reconciliation.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_tdnet_official_index.py"
+      - "tests/test_tdnet_official_index_reconciliation.py"
+      - ".github/workflows/test-tdnet-official-index-reconciliation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  offline-index-reconciliation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/audit_tdnet_official_index.py tests/test_tdnet_official_index_reconciliation.py
+      - name: Synthetic offline reconciliation tests
+        run: python tests/test_tdnet_official_index_reconciliation.py
