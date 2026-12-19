@@ -392,3 +392,24 @@ assert overlap_byid["M-OVERLAP"]["program_id"] is None
 assert overlap_byid["M-OVERLAP"]["link_method"]=="ambiguous_registry_period_vs_active_resolution"
 assert overlap_byid["M-OVERLAP"]["program_link_review_required"] is True
 print("PASS: active overlapping title-only resolution prevents stale registry-period auto-link")
+
+
+# Tender-offer result is a distinct program execution leg, but a period-only
+# association remains low-confidence until the source body confirms the governing resolution.
+tender_period_registry = [
+ {"program_id":"P-TENDER","company_code":"9433","resolution_disclosure_id":"TR1",
+  "resolution_date":"2026-05-12","period_start":"2026-05-13","period_end":"2027-01-31",
+  "source_level":"issuer_tdnet_verified_mixed_tender_market"}
+]
+tender_period = mod.link_programs([
+ {"disclosure_id":"TR1","company_code":"94330","publication_datetime":"2026-05-12T15:45:00",
+  "event_type":"resolution_candidate","title":"自己株式の取得及び自己株式の公開買付けに関するお知らせ"},
+ {"disclosure_id":"TRESULT","company_code":"94330","publication_datetime":"2026-06-10T13:30:00",
+  "event_type":"tender_offer_result","title":"自己株式の公開買付けの結果に関するお知らせ"},
+], registry=tender_period_registry)
+tender_byid={r["disclosure_id"]:r for r in tender_period}
+assert tender_byid["TRESULT"]["program_id"]=="P-TENDER"
+assert tender_byid["TRESULT"]["link_method"]=="verified_registry_period_match_tender_offer_review"
+assert tender_byid["TRESULT"]["link_confidence"]=="low"
+assert tender_byid["TRESULT"]["program_link_review_required"] is True
+print("PASS: tender-offer result remains review-required on period-only program linkage")
