@@ -7,7 +7,7 @@ spec.loader.exec_module(mod)
 
 monthly=[
  {"source_disclosure_id":"1244565","company_code":"8766",
-  "canonical_program_key":"87660|2026-03-23","resolved_canonical_program_id":"BBP-TM-20260323",
+  "program_id":"BBP-TM-20260323-8766","canonical_program_key":"87660|2026-03-23","resolved_canonical_program_id":"BBP-TM-20260323",
   "reporting_period":"2026-04-01/2026-04-30","source_reconciliation_required":"false",
   "continuity_status_v3":"FIRST_SNAPSHOT"},
  {"source_disclosure_id":"1257874","company_code":"87660",
@@ -51,6 +51,7 @@ assert a["publication_datetime"]=="2026-05-08 11:00:00"
 assert a["title"]=="自己株式の取得状況に関するお知らせ"
 assert a["event_type"]=="monthly_status_candidate"
 assert a["canonical_program_key"]=="87660|2026-03-23"
+assert a["source_program_id"]=="BBP-TM-20260323-8766"
 assert a["resolved_canonical_program_id"]=="BBP-TM-20260323"
 assert a["source_reconciliation_required"]=="false"
 assert a["event_time_source"]=="third_party_TDnet_index"
