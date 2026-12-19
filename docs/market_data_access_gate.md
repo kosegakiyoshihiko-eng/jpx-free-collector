@@ -142,3 +142,80 @@ using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No 
 ## 8. Next gate
 
 Before any acquisition, establish the user's current J-Quants plan and whether the account's data rights permit local processing and the intended retention/analysis workflow. Never request or store the API key in chat. If access is confirmed, the key should remain in a local environment variable on the user's PC.
+
+
+## 9. 2026-12-20 full-universe PIT and program-linkage expansion
+
+### 9.1 PIT classifier correction and dense month-end panel
+
+The full-universe run `50513833763` passed after two classification corrections:
+- Japanese hiragana `取得にかかる事項の決定` is now recognized as a resolution candidate (previously some such titles were incorrectly left as `other_buyback_related_review`).
+- KDDI's combined `自己株式の取得及び自己株式の公開買付け` board decision is a resolution candidate; tender-offer results are a separate `tender_offer_result` event type rather than being conflated with monthly market-purchase notices.
+
+As-of 2026-11-30, the corrected broad PIT panel contains 44,096 unique disclosure events and 1,628 sequentially eligible issuers. 27,611 events are at/after their issuer-level eligibility timestamp; 16,485 earlier events remain excluded from signal use. The classifier revision changed 24 event classifications and added 11 eligible issuers versus the preceding classifier. This remains an issuer-level title-activity screen, not a confirmed program or PDF-verified buyback universe.
+
+The lossless candidate panel contains 28,912 events across 2,395 issuer codes. A dense month-end panel was added: 87,099 issuer-month rows through 2026-11, including 65,455 zero-candidate months. Month-end rows are generated only for completed months; no December 2026 partial month is included. SHA-256 and independent key/count checks passed.
+
+### 9.2 Seven additional source-reviewed programs
+
+The cross-company source-reviewed registry has been expanded from 14 to **21 unique economic program groups**. Seven new programs were reconciled against issuer TDnet PDFs and/or EDINET filings:
+
+| Issuer / resolution date | Limit | Verified actual | Share / amount utilization |
+|---|---:|---:|---:|
+| Daiseki S (1712), 2024-05-22 | 40,000 / ¥46.0m | 40,000 / ¥39.8254m | 100.00% / 86.58% |
+| Inabata (8098), 2022-08-05 | 600,000 / ¥2.0bn | 600,000 / ¥1.4788bn | 100.00% / 73.94% |
+| Inabata (8098), 2023-02-08 | 1,200,000 / ¥4.0bn | 1,200,000 / ¥3.3865bn | 100.00% / 84.66% |
+| Ryukyu Bank (8399), 2024-05-10 | 431,000 / ¥500m | 388,600 / ¥499.918m | 90.16% / 99.98% |
+| Ryukyu Bank (8399), 2025-05-13 | 450,000 / ¥500m | 443,600 / ¥499.9571m | 98.58% / 99.99% |
+| KDDI (9433), 2026-05-12 | 146m / ¥300bn | 124,927,139 / ¥299,999,849,175 | 85.57% / 99.9999% |
+| Atrae (6194), 2026-08-12 | 500,000 / ¥500m | 110,900 / ¥92.8236m | 22.18% / 18.56% |
+
+Important source/interpretation qualifications:
+- Inabata's 2023 program ID retains its legacy suffix `20230512` for referential stability, but the verified board resolution date is **2023-02-08**.
+- Ryukyu Bank's 2025 program ID retains its legacy suffix `20250514`, but the verified resolution date is **2025-05-13**.
+- KDDI's 2026 program is a **mixed tender-offer plus market-purchase** program. The final cumulative actual includes both execution methods; it must not be treated as a pure open-market buyback.
+- Atrae's ¥92,823,600 actual is derived from the EDINET-reported components ¥58,662,500 + ¥34,161,100. The issuer's rounded ¥93m headline is not used as the exact amount.
+- Daiseki's TDnet index row and its official PDF basename are two references to the same underlying completion disclosure; do not double count them.
+
+The Google Sheets `Program Anchors` tab now contains resolution/completion IDs for these seven programs. The `Event Crosswalk` has been expanded to 58 unique rows: 56 match the candidate event universe, one is a non-candidate event, and one remains the known index-gap/official-PDF-only case. The new 27 rows include 7 exact resolution anchors, 4 documented execution/completion legs, and 16 status events that remain `HEURISTIC_REVIEW_REQUIRED`. The 21-program master still has 14 resolution-index IDs and 13 completion-index IDs; seven older programs remain issuer-PDF-only with no matching third-party index ID. All 21 remain `pitr_ready=false`, `price_join_ready=false`, `backtest_allowed=false`.
+
+### 9.3 Full-universe candidate program linkage (local-only)
+
+Added:
+- `data/canonical_program_link_registry_20261220.csv` — 21 source-reviewed program records joined to Program Anchors.
+- `scripts/build_full_universe_program_links.py` — local-only builder for all PIT event links and the candidate program master.
+- `tests/test_full_universe_program_link_builder.py` and `.github/workflows/test-full-universe-program-link-builder.yml` — synthetic regression.
+
+The builder was run locally against the 44,096-row sequential PIT event panel and the 21-row canonical registry. Independent checks confirmed:
+- 44,096 input events and 44,096 unique output event IDs preserved.
+- 4,342 title-screened resolution candidate events.
+- 4,343 program-candidate master rows: 4,322 title-metadata-only candidate programs plus all 21 canonical registry programs.
+- 20 canonical programs had an event anchor/link in the candidate index; one source-reviewed program with no candidate-index anchor was retained as a registry-only program.
+- Every title-only candidate anchor remains low-confidence and review-required.
+- No candidate program is granted backtest permission.
+
+The row-level outputs `program_event_link_candidates.csv`, `program_candidate_master.csv`, and `program_linkage_summary.json` were kept local and were **not uploaded to GitHub, Drive, or ChatGPT**. The repository contains only the local-only processing code, canonical registry metadata, and synthetic tests. This is a candidate linkage dataset, not a PDF-complete program universe.
+
+### 9.4 Linker safety corrections
+
+The program linker now:
+- treats title-only resolution anchors as low-confidence and review-required;
+- validates explicit program IDs against a unique canonical registry program and issuer code;
+- matches no-ID anchors by exact issuer + official resolution date when unique;
+- fails closed when multiple canonical programs share the same issuer/date;
+- prevents a registry-period match from overriding a newer overlapping active resolution candidate;
+- preserves provisional confidence where actual amounts/shares remain unverified;
+- normalizes 4/5-digit issuer codes before grouping and isolates missing-code events.
+
+A unique issuer/date or program-period match is not permission to backtest. All candidate links remain subject to PDF/body review, event-time QA, and independent program-integrity checks.
+
+### 9.5 Remaining high-priority work
+
+1. Independently review the local 44,096-row link output, especially ambiguous/heuristic rows and the 20/21 canonical program matches.
+2. Expand the source-reviewed registry beyond its curated 21-program subset. The 4,342 title-screened resolution anchors are not all verified buyback programs.
+3. Reconcile the 11 monthly-source records that remain outside the 58-row Event Crosswalk.
+4. Run the 2,395-code daily-catalog audit on the user's local SQLite database; the schema-only synthetic test is not a real DB audit.
+5. If an existing J-Quants TDnet add-on is available, acquire the official five-year index locally before the 2022-04 retention window starts expiring around April 2027. No new subscription or payment is authorized.
+6. Continue PDF extraction, program-level actual reconciliation, independent QA, and only then design a pre-registered cost-aware walk-forward test.
+
+**No backtest or investment signal is approved.** The 21 source-reviewed programs are a curated validation set; the full candidate universe still requires program-level verification and market-data coverage.
