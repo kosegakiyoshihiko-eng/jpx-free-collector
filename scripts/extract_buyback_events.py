@@ -133,6 +133,16 @@ def extract_event(title,text):
                    review_required=not bool(month_shares and month_amount and total_shares and total_amount))
         out["evidence"]=[x for x in [month_shares,month_amount,total_shares,total_amount] if x]
         return out
+    # Generic monthly market-purchase notices may use only "市場買付" in the title.
+    if ("市場買付" in title or "市場買い付け" in title or "立会市場" in title) and "取得した株式の総数" in text:
+        sec=_section(text,["取得の内容","取得した株式の種類","取得した株式の総数"],["（ご参考）","(ご参考)","ご参考"])
+        shares=_number_after(sec,["取得した株式の総数","買付株式数","買付株数"],"shares")
+        amount=_number_after(sec,["株式取得価格の総額","株式取得価額の総額","株式の取得価額の総額","取得価額の総額","取得価格の総額"],"amount")
+        out.update(event_type="ordinary_market_buyback",execution_status="actual_result_reported",
+                   actual_shares=shares,actual_amount_yen=amount,
+                   review_required=not bool(shares and amount))
+        out["evidence"]=[x for x in [shares,amount] if x]
+        return out
     if any(k in title for k in ["取得状況","取得結果","取得終了"]):
         # Main result section ends before reference/board-resolution material.
         sec=_section(text,["取得の内容","取得状況","取得結果","取得終了について"],["（参考）","(参考)","（ご参考）","(ご参考)","ご参考","以上"])

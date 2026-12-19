@@ -6,6 +6,7 @@ cases=[
  ('artience株式会社による自己株式の公開買付けへの応募結果に関するお知らせ','本公開買付けへの応募株式数 売却株式数','shareholder_tender_offer_application','not_issuer_buyback'),
  ('自己株式の取得状況及び取得終了に関するお知らせ','取得した株式の総数 45,800株','market_buyback_status_or_result','actual_result_reported'),
  ('立会市場における取引による自己株式の買付けの開始に関するお知らせ','取得し得る株式の総数 5,796,000株','ordinary_market_buyback_announcement','planned_only'),
+ ('自己株式の市場買付に関するお知らせ','取得した株式の総数 18,700株 株式取得価格の総額 7,748,100円','market_buyback_status_or_result','actual_result_reported'),
  ('訂正 自己株式の取得結果','訂正内容','correction_disclosure','not_assessable'),
  ('自己株式の取得状況','', 'image_or_unreadable_pdf','not_assessable')]
 for title,text,expected_type,expected_evidence in cases:

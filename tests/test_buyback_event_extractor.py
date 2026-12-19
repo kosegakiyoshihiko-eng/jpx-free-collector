@@ -166,3 +166,34 @@ r=extract_event("自己株式の取得状況に関するお知らせ",
 assert r["event_type"]=="ordinary_market_buyback" and r["execution_status"]=="actual_result_reported",r
 assert r["actual_shares"]["value"]==152800 and r["actual_amount_yen"]["value"]==201692195,r
 print("PASS: ordinary market status actual fields")
+
+# Tein actual monthly market purchase: title lacks 取得状況/取得結果, but PDF body is an actual status.
+r=extract_event("自己株式の市場買付に関するお知らせ",
+"""１．取得した株式の種類 当社普通株式
+２．取得した株式の総数 18,700 株
+３．株式取得価格の総額 7,748,100 円
+４．取得期間 2026年２月１日～2026年２月28日（約定ベース）
+５．取得方法 東京証券取引所における市場買付
+（ご参考）
+取得し得る株式の総数 200,000株を上限とする
+株式の取得価額の総額 １億円を上限とする""")
+assert r["event_type"]=="ordinary_market_buyback" and r["execution_status"]=="actual_result_reported",r
+assert r["actual_shares"]["value"]==18700 and r["actual_amount_yen"]["value"]==7748100,r
+assert r["planned_shares"] is None and r["planned_amount_yen"] is None,r
+print("PASS: market-buyback monthly status notice with generic title")
+
+# Kikkoman actual monthly purchase and cumulative actual must remain separate from decision limits.
+r=extract_event("自己株式の取得状況及び取得終了に関するお知らせ",
+"""１．買付期間 2022年３月１日から2022年３月31日まで（約定ベース）
+２．買付株式数 78,800 株
+３．買付総額 621,365,999 円
+４．買付方法 東京証券取引所における市場買付
+（ご参考）
+取得する株式の総数 220万株（上限）
+株式の取得価額の総額 10,000百万円（上限）
+上記決議に基づき、2022年３月31日までに買付けた自己株式の累計
+買付株式数 432,400 株
+買付総額 3,123,421,974 円""")
+assert r["actual_shares"] and r["actual_shares"]["value"]==78800,r
+assert r["actual_amount_yen"] and r["actual_amount_yen"]["value"]==621365999,r
+print("PASS: Kikkoman monthly purchase fields")
