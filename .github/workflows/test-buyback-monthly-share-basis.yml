@@ -1,0 +1,32 @@
+name: Buyback split-normalization regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/normalize_buyback_monthly_share_basis.py"
+      - "tests/test_buyback_monthly_share_basis.py"
+      - ".github/workflows/test-buyback-monthly-share-basis.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/normalize_buyback_monthly_share_basis.py"
+      - "tests/test_buyback_monthly_share_basis.py"
+      - ".github/workflows/test-buyback-monthly-share-basis.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  split-normalization:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile normalizer
+        run: python -m py_compile scripts/normalize_buyback_monthly_share_basis.py
+      - name: Test share basis normalization and program totals
+        run: python tests/test_buyback_monthly_share_basis.py
