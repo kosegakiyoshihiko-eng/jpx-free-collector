@@ -167,3 +167,6 @@ assert _ia["limit_shares"]=="20000" and _ia["limit_amount_yen"]=="80000000"
 assert _ia["period_start"]=="2022-05-16" and _ia["period_end"]=="2022-09-30"
 assert _ia["actual_shares"]=="" and _ia["actual_amount_yen"]==""
 print("PASS: IA registry preserves verified terms and leaves actual totals blank")
+
+assert _ia["actual_asof"]==""
+print("PASS: no actual-as-of date is asserted when actual cumulative amounts remain unknown")
