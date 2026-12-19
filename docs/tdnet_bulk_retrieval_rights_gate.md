@@ -115,3 +115,27 @@ Sources:
 - Synthetic test: https://github.com/kosegakiyoshihiko-eng/jpx-free-collector/actions/runs/50527921356
 
 This comparator preserves only changes observed between snapshots actually acquired by the user. It cannot recreate provider states that were already overwritten before the first archived snapshot.
+
+## 2026-12-20 J-Quants provider-side correction log and TDnet file retrieval boundaries
+
+The official Data Correction History and Known Issues page is a separate source from the TDnet index itself. JPXI states that when J-Quants adds or overwrites data because of provider-side deficiencies/omissions, the correction history is listed on that page; the API/CSV does not expose the correction history or pre-correction data. The page currently lists examples of corrections to other datasets, but its existence establishes an additional completeness check for any later TDnet-related correction notice.
+
+Operational implication:
+- For each official bulk archive cycle, record the current Data Correction History and Known Issues page version/snapshot date alongside the bulk snapshot, and review new entries that target TDnet or disclosure files.
+- Do not assume the bulk CSV's own DiscStatus/RevNo covers provider-side data repair history.
+- No webhook, ETag, or version number is provided for dataset update completion. Bulk is generated daily (official timing guide says around 26:00; timing may change and is not guaranteed). Retain API lastUpdated separately from local retrieved_at.
+- The index/list is near-real-time but has delivery lag; J-Quants does not provide each record's vendor-availability timestamp.
+
+TDnet file retrieval details relevant to G2:
+- /v2/td/files provides PDF/XBRL URLs for a DiscNo; URLs expire in 15 minutes and data is available for five years from disclosure date.
+- If a correction is published under a new DiscNo, the original DiscNo can still retrieve the original file within the five-year window.
+- If the same DiscNo is deleted on TDnet, /td/files returns files=null after deletion is reflected; a short delay may occur between index deletion and file removal. A null file response can also mean transfer delay/no file/no matching file type, so it must not be interpreted as deletion without DiscStatus and retry/reconciliation evidence.
+- Previously issued URLs can stop working after deletion.
+
+Sources:
+- Data Correction History and Known Issues: https://jpx-jquants.com/en/spec/fix-data-info
+- TDnet /td/files: https://jpx-jquants.com/en/spec/td-files
+- Update timing: https://jpx-jquants.com/en/spec/data-update
+- TDnet /td/bulk: https://jpx-jquants.com/ja/spec/td-bulk
+
+No new API access, download, authentication, subscription, or payment was performed.
