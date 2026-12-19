@@ -2,6 +2,20 @@ name: TDnet buyback parser independent company holdout
 
 on:
   workflow_dispatch:
+    inputs:
+      authorization_status:
+        description: Set confirmed only after written JPXI permission or a valid license is obtained
+        required: true
+        default: "not_confirmed"
+        type: choice
+        options:
+          - not_confirmed
+          - confirmed
+      permission_reference:
+        description: Reference to written permission or license; required when confirmed
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -15,6 +29,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Enforce written JPXI permission or license gate
+        env:
+          AUTHORIZATION_STATUS: ${{ inputs.authorization_status }}
+          PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
+        run: |
+          if [ "$AUTHORIZATION_STATUS" != "confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
+            echo "BLOCKED: held-out TDnet PDF retrieval requires written JPXI permission or a valid license reference."
+            exit 1
+          fi
       - name: Install parser and OCR dependencies
         run: |
           python -m pip install pymupdf
@@ -33,7 +56,9 @@ jobs:
       - name: Run OCR golden tests
         run: PYTHONPATH=scripts python tests/test_buyback_ocr.py
       - name: Fetch held-out company PDFs and parse
-        run: python scripts/validate_buyback_holdout.py
+        env:
+          PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
+        run: python scripts/validate_buyback_holdout.py --authorization-confirmed --authorization-reference "$PERMISSION_REFERENCE"
       - name: Independently audit 10 source PDFs against manually transcribed ground truth
         run: PYTHONPATH=scripts python tests/test_buyback_manual_audit.py
       - name: Audit 10 additional edge-case source PDFs
