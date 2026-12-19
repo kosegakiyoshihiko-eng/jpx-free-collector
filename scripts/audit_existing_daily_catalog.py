@@ -141,6 +141,10 @@ def run(source: Path, output_dir: Path) -> dict:
         "source_changed_during_backup": source_before != source_after,
         "sidecars_before": sidecars,
         "sidecars_after": sidecars_after,
+        "sidecars_changed_during_backup": sidecars != sidecars_after,
+        "source_state_changed_during_backup": (
+            source_before != source_after or sidecars != sidecars_after
+        ),
         "snapshot_path": str(snapshot),
         "snapshot_size_bytes": snapshot.stat().st_size,
         "snapshot_sha256": sha256_file(snapshot),
