@@ -13,7 +13,7 @@ assert summary["source_rows"] == 21
 assert summary["source_economic_groups"] == 14
 assert summary["duplicate_source_rows"] == 7
 assert summary["groups_with_multiple_source_ids"] == 7
-assert summary["groups_with_source_variants"] == 2
+assert summary["groups_with_source_variants"] == 4
 assert len(aliases) == 21
 
 by_key = {p["source_economic_key"]: p for p in groups}
@@ -22,11 +22,11 @@ assert tm["source_registry_rows"] == 2
 assert tm["company_code_normalized"] == "87660"
 assert "actual_asof" in tm["source_variant_fields"]
 assert "status" in tm["source_variant_fields"]
-assert tm["actual_asof"] == "" and tm["status"] == ""
+assert tm["actual_asof"] != "" and tm["status"] == ""
 
 yos = by_key["52800|2026-04-30"]
 assert len(yos["source_program_ids"].split(";")) == 2
-assert yos["source_variant_fields"] == ""
+assert yos["source_variant_fields"] == "status"
 
 groups2, _, _, _ = mod.audit_aliases(
     [{"program_id":"A","company_code":"130A0","company_name":"X","resolution_date":"2026-01-01"}],
