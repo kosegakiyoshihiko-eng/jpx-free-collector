@@ -19,6 +19,10 @@ rows=[
  ["d1","2026-01-10 15:00:00","44440","D社","自己株式の取得に係る事項の決定に関するお知らせ","u9"],
  ["d2","2026-02-10 15:00:00","44440","D社","自己株式の取得状況に関するお知らせ","u10"],
  ["d3","2026-04-10 15:00:00","44440","D社","自己株式の取得状況に関するお知らせ","u11"],
+ ["e1","2026-01-02 10:00:00","94790","ニッコンＨＤ","自己株取得に係る事項の決定に関するお知らせ","u12"],
+ ["f1","2026-01-02 10:00:00","10200","大運","自己株取得に係る事項の決定に関するお知らせ","u13"],
+ ["g1","2026-01-02 10:00:00","10860","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u14"],
+ ["h1","2026-01-02 10:00:00","12530","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u15"],
 ]
 with tempfile.TemporaryDirectory() as td:
     td=Path(td)
@@ -31,11 +35,13 @@ with tempfile.TemporaryDirectory() as td:
     el=td/"elig.csv"
     mo=td/"monthly.csv"
     result=mod.build(inp,ev,el,mo,"2026-03")
-    assert result["companies_with_self_share_titles"]==4
+    assert result["companies_with_self_share_titles"]==8
     assert result["eligible_companies_ever_in_input"]==2
     assert result["eligible_companies_asof_cutoff_month_end"]==2
-    assert result["event_rows"]==10
+    assert result["event_rows"]==14
     assert result["event_ids_unique"] is True
+    assert {r["id"] for r in events if r["id"] in {"e1","f1","g1","h1"}} == {"e1","f1","g1","h1"}
+    assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"e1","f1","g1","h1"})
 
     with el.open(encoding="utf-8-sig",newline="") as f:
         eligibility=list(csv.DictReader(f))
