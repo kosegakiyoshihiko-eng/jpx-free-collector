@@ -20,10 +20,10 @@ with tempfile.TemporaryDirectory() as td:
       ["7","2022-02-01 10:00","56780","B","自己株式の市場買付けに関するお知らせ"],
       ["8","2022-01-01 10:00","90120","C","Ｅ種優先株式（自己株式）に係る金銭対価の取得条項の行使による取得完了"],
       ["9","2022-01-01 10:00","34560","D","決算短信"],
-      ["10","2022-01-02 10:00","94790","E","自己株取得に係る事項の決定に関するお知らせ"],
-      ["11","2022-01-02 10:00","10200","F","自己株取得に係る事項の決定に関するお知らせ"],
-      ["12","2022-01-02 10:00","10860","G","自己株取得に係る事項の決定に関するお知らせ"],
-      ["13","2022-01-02 10:00","12530","H","自己株取得に係る事項の決定に関するお知らせ"],
+      ["947992","2023-08-04 14:30","90720","ニッコンＨＤ","自己株取得に係る事項の決定に関するお知らせ"],
+      ["1020511","2024-06-27 15:40","93630","大運","自己株取得に係る事項の決定に関するお知らせ"],
+      ["1086452","2025-04-23 15:30","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ"],
+      ["1253935","2026-05-19 15:30","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ"],
     ]
     with inp.open("w",encoding="utf-8-sig",newline="") as f:
         w=csv.writer(f);w.writerow(fields);w.writerows(rows)
@@ -37,6 +37,6 @@ with tempfile.TemporaryDirectory() as td:
     assert b["program_research_candidate"]=="False"
     assert c["resolution_candidates"]=="0"
     assert summary["program_research_candidates"]==1
-    assert {x["company_code"] for x in got} >= {"94790","10200","10860","12530"}
+    assert {x["company_code"] for x in got} >= {"90720","93630","37600","72130"}
     assert all(x["resolution_candidates"]=="1" for x in got if x["company_code"] in {"94790","10200","10860","12530"})
 print("PASS: company grouping, candidate threshold, ToSTNeT count, excluded preferred-share event")
