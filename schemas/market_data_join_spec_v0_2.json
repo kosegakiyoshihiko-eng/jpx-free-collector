@@ -1,0 +1,69 @@
+{
+  "dataset_id": "IRCS-BUYBACK-MARKET-DATA-JOIN-01",
+  "version": "0.2",
+  "status": "identity_and_event_reconciliation_required_before_join",
+  "cutoff": "2026-11-30",
+  "upstream_panel_audit": {
+    "input": "buyback_company_monthly_panel_complete_months_202211_202611.csv",
+    "rows": 25457,
+    "unique_company_codes": 1623,
+    "unique_company_names": 1715,
+    "issuers_with_multiple_names": 91,
+    "extra_name_aliases": 92,
+    "event_month_min": "2022-04",
+    "event_month_max": "2026-11",
+    "distinct_event_months": 56,
+    "duplicate_company_month_groups": 6,
+    "duplicate_rows_beyond_first": 6,
+    "missing_values": 0,
+    "all_partial_month_false": true,
+    "all_rows_disclosure_counts_only": true
+  },
+  "identity_contract": {
+    "raw_company_code": "Preserve original 5-character alphanumeric code; all observed values end in 0.",
+    "display_code": "Resolve using effective-dated official issuer master; never blindly truncate the final character.",
+    "vendor_symbol": "Separate provider-specific symbol mapping, with source and valid_from/valid_to.",
+    "company_name": "Non-key descriptive attribute; 91 codes have multiple names in the panel.",
+    "canonical_issuer_id": "Stable internal ID independent of ticker, name, exchange segment, or vendor symbol.",
+    "mapping_fields": [
+      "canonical_issuer_id",
+      "source_system",
+      "source_code",
+      "display_code",
+      "vendor_symbol",
+      "valid_from",
+      "valid_to",
+      "mapping_source",
+      "evidence_uri",
+      "verified_at",
+      "mapping_status"
+    ]
+  },
+  "monthly_panel_contract": {
+    "current_key": [
+      "company_code",
+      "event_month"
+    ],
+    "current_key_unique": false,
+    "duplicate_groups": [
+      "33230|2022-04",
+      "43880|2025-12",
+      "47480|2022-04",
+      "60310|2026-09",
+      "68620|2022-04",
+      "77810|2022-04"
+    ],
+    "rule": "Do not deduplicate by company name, sum counts, take max, or choose one row without source-event reconciliation.",
+    "missing_month_rule": "Missing company-month rows are unknown unless event-feed completeness for that issuer/month is independently established.",
+    "scope": "Disclosure counts/status candidates only; not confirmed amounts or shares."
+  },
+  "join_requirements": [
+    "Use canonical_issuer_id plus effective date for issuer mapping.",
+    "Use disclosure_id as the unique event key; retain source event timestamp and original PDF hash.",
+    "Use event-time availability, not calendar month label, for point-in-time features.",
+    "Keep raw/unadjusted prices for execution price comparisons and adjusted prices for return calculation.",
+    "Preserve historical issuer master, corporate actions, delisted and renamed issuers.",
+    "No buyback amount or execution pace features until resolution and monthly status PDFs are reconciled to actual yen/share amounts."
+  ],
+  "next_gate": "Resolve six duplicate issuer-month groups from event-level source disclosures; then validate issuer mapping against official historical master. Separately await read-only SQLite audit output for daily price catalog."
+}
