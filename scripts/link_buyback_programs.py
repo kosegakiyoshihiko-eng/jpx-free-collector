@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import csv
 from collections import defaultdict
 
 RESOLUTION_TYPES = {
@@ -32,11 +33,38 @@ def _program_id(company_code, resolution_id):
     return "BBP-" + hashlib.sha256(raw).hexdigest()[:16].upper()
 
 
-def link_programs(records, max_age_days=400):
+def load_registry(path):
+    with pathlib.Path(path).open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def registry_match(row, registry):
+    company = str(row.get("company_code", ""))
+    did = str(row.get("disclosure_id", ""))
+    for p in registry:
+        if str(p.get("company_code", "")) != company:
+            continue
+        if did and did == str(p.get("resolution_disclosure_id", "")):
+            return "anchor", p
+        if did and did == str(p.get("completion_disclosure_id", "")):
+            return "completion", p
+    date = str(row.get("publication_datetime", ""))[:10]
+    matches = [p for p in registry if str(p.get("company_code", "")) == company
+               and p.get("period_start") and p.get("period_end")
+               and p["period_start"] <= date <= p["period_end"]]
+    if len(matches) == 1:
+        return "period", matches[0]
+    if len(matches) > 1:
+        return "ambiguous", matches
+    return None, None
+
+
+def link_programs(records, max_age_days=400, registry=None):
     grouped = defaultdict(list)
     for row in records:
         grouped[str(row.get("company_code", ""))].append(dict(row))
 
+    registry = registry or []
     output = []
     for company, rows in grouped.items():
         rows.sort(key=lambda r: (r.get("publication_datetime", ""), str(r.get("disclosure_id", ""))))
@@ -58,6 +86,35 @@ def link_programs(records, max_age_days=400):
             if explicit:
                 result.update(program_id=str(explicit), link_method="explicit_reference",
                               link_confidence="high", program_link_review_required=False)
+                output.append(result)
+                continue
+
+            match_kind, match_value = registry_match(row, registry) if registry else (None, None)
+            if match_kind == "anchor":
+                result.update(program_id=match_value["program_id"], link_method="verified_registry_resolution_anchor",
+                              link_confidence="high", program_link_review_required=False,
+                              relation_type="program_resolution")
+                output.append(result)
+                continue
+            if match_kind == "completion":
+                result.update(program_id=match_value["program_id"], link_method="verified_registry_completion_reference",
+                              link_confidence="high", program_link_review_required=False,
+                              relation_type="program_status_or_execution", program_closure_signal=True)
+                output.append(result)
+                continue
+            if match_kind == "period":
+                provisional = "provisional_metadata_link_only" in str(match_value.get("source_level", ""))
+                result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
+                              link_confidence="low" if provisional else "high",
+                              program_link_review_required=provisional,
+                              relation_type="program_status_or_execution")
+                if "終了" in (row.get("title") or "") or "完了" in (row.get("title") or ""):
+                    result["program_closure_signal"] = True
+                output.append(result)
+                continue
+            if match_kind == "ambiguous":
+                result.update(link_method="ambiguous_multiple_registry_programs",
+                              candidate_program_ids=[p["program_id"] for p in match_value])
                 output.append(result)
                 continue
 
@@ -120,9 +177,11 @@ def main():
     ap.add_argument("--input", required=True)
     ap.add_argument("--output", required=True)
     ap.add_argument("--max-age-days", type=int, default=400)
+    ap.add_argument("--registry")
     args = ap.parse_args()
     records = json.loads(pathlib.Path(args.input).read_text(encoding="utf-8"))
-    result = link_programs(records, args.max_age_days)
+    registry = load_registry(args.registry) if args.registry else None
+    result = link_programs(records, args.max_age_days, registry)
     pathlib.Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"input_records": len(records), "output_records": len(result),
                       "linked_records": sum(bool(r.get("program_id")) for r in result),
