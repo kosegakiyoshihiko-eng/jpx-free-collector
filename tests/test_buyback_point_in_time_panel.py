@@ -52,5 +52,8 @@ with tempfile.TemporaryDirectory() as td:
  assert by_cohort["1234"]["company_name"]=="Issuer A Old"
  assert by_cohort["1234"]["observed_company_name_variants"]=="Issuer A New;Issuer A Old"
  assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
+ assert all(x["availability_timestamp_source"]=="Yanoshin third-party TDnet index" for x in e)
+ assert all(x["availability_timestamp_verification_status"]=="not_independently_verified_against_official_TDnet_history" for x in e)
+ assert jan["availability_timestamp_source"]=="derived month-end from third-party index publication_datetime"
  assert result["actual_execution_amounts_inferred"]==0
 print("PASS: every upstream candidate ID retained without title re-filtering, four alternate-title cases, no future-based cohort selection, month-end snapshots")
