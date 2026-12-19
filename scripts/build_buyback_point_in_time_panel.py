@@ -10,6 +10,7 @@ is inferred from titles. The panel is not a confirmed execution dataset and is n
 a return backtest.
 """
 import argparse
+import calendar
 import csv
 import pathlib
 import re
@@ -140,7 +141,10 @@ def build_panels(input_csv, cohort_csv, event_csv, monthly_csv, min_status=2):
     running = defaultdict(Counter)
     for code, month in sorted(monthly_counts):
         running[code].update(monthly_counts[(code, month)])
-        rec = {"company_code": code, "company_name": names[code], "event_month": month}
+        year, mon = map(int, month.split("-"))
+        month_end = calendar.monthrange(year, mon)[1]
+        rec = {"company_code": code, "company_name": names[code], "event_month": month,
+               "availability_timestamp": f"{year:04d}-{mon:02d}-{month_end:02d} 23:59:59"}
         for et in EVENT_TYPES:
             rec[et + "_monthly"] = monthly_counts[(code, month)][et]
             rec[et + "_cumulative"] = running[code][et]

@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as td:
     assert result["duplicate_disclosure_ids"]==0
     assert len(m)==3
     assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
+    feb=next(x for x in m if x["event_month"]=="2022-02")
+    assert feb["availability_timestamp"]=="2022-02-28 23:59:59"
     assert all(x["actual_execution_amounts_inferred"]==0 for x in []) # output does not add amount fields
     assert all("actual_amount" not in x for x in e)
 print("PASS: normalized issuer grouping, candidate rule, event PIT timestamp, monthly cumulative counts, no inferred actuals")
