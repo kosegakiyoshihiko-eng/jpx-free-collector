@@ -17,7 +17,9 @@ def make_pdf(path, text):
     doc = pymupdf.open()
     page = doc.new_page()
     if text:
-        page.insert_text((72, 72), text, fontsize=11)
+        # PyMuPDF's default Helvetica font cannot encode Japanese glyphs; use
+    # its built-in Japanese CJK font so extraction tests the parser, not tofu.
+    page.insert_text((72, 72), text, fontname="japan", fontsize=11)
     doc.save(path)
     doc.close()
 
@@ -43,6 +45,10 @@ with tempfile.TemporaryDirectory() as td:
     make_pdf(pdf_dir / "1.pdf", actual_text)
     make_pdf(pdf_dir / "2.pdf", planned_text)
     make_pdf(pdf_dir / "3.pdf", "")  # OCR-only page
+
+    # Guard against a silently invalid Japanese fixture (e.g. Helvetica tofu).
+    extracted_fixture_text, _ = mod.extract_pdf_text(pdf_dir / "1.pdf")
+    assert "自己株式" in extracted_fixture_text
 
     def digest(p):
         return hashlib.sha256(p.read_bytes()).hexdigest()
