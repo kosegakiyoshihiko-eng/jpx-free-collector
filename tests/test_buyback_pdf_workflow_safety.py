@@ -10,7 +10,7 @@ required = (
     'legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient.',
     'artifact_storage_status:',
     'artifact_storage_reference:',
-    'BLOCKED: JPX bulk retrieval requires written permission or a valid license reference.',
+    'BLOCKED: legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient.',
     'BLOCKED: confirm private owner-only storage and provide an access-control reference.',
     'REPO_PRIVATE="$(gh api "repos/$REPOSITORY" --jq \'.private\')"',
     'if [ "$REPO_PRIVATE" != "true" ]; then',
