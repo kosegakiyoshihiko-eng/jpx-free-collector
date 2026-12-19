@@ -143,6 +143,8 @@ jobs:
           assert len(set(event_ids)) == len(event_ids) == 28912
           assert set(event_ids) == set(source_ids), "candidate ID loss or addition in lossless panel"
           assert all(r["availability_timestamp"] == r["publication_datetime"] for r in loss_events)
+          assert all(r["availability_timestamp_source"] == "Yanoshin third-party TDnet index" for r in loss_events)
+          assert all(r["availability_timestamp_verification_status"] == "not_independently_verified_against_official_TDnet_history" for r in loss_events)
           assert all(r["source_company_code"] and r["market_data_code"] for r in loss_events)
           assert all(r["classification_status"] == "title_metadata_screen_only_not_pdf_verified" for r in loss_events)
           cutoff = os.environ["CUTOFF_MONTH"]
@@ -160,6 +162,8 @@ jobs:
           assert {r["id"] for r in pit_events} == {r["id"] for r in expected_pit}
           assert all(datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end for r in pit_events)
           assert all(r["availability_timestamp"] == r["publication_datetime"] for r in pit_events)
+          assert all(r["availability_timestamp_source"] == "Yanoshin third-party TDnet index" for r in pit_events)
+          assert all(r["availability_timestamp_verification_status"] == "not_independently_verified_against_official_TDnet_history" for r in pit_events)
           # Recompute sequential eligibility from event rows; no event may be marked
           # eligible before the first row at which the fixed rule is met.
           by_code = defaultdict(list)
@@ -196,6 +200,8 @@ jobs:
               assert str(r["research_eligible_asof_month_end"]).lower() == str(expected_eligible).lower(), r
               if expected_eligible:
                   assert datetime.strptime(r["eligibility_start_timestamp"], "%Y-%m-%d %H:%M:%S") <= asof
+              assert r["availability_timestamp_source"] == "derived month-end from third-party index publication_datetime"
+              assert r["availability_timestamp_verification_status"] == "not_independently_verified_against_official_TDnet_history"
               if r.get("company_name_asof_timestamp"):
                   name_asof = datetime.strptime(r["company_name_asof_timestamp"], "%Y-%m-%d %H:%M:%S")
                   assert name_asof <= asof, r
@@ -259,7 +265,8 @@ jobs:
               "sequential_pit_month_rows": len(pit_months),
               "issuer_name_alias_episodes": len(alias_rows),
               "issuers_with_multiple_source_name_variants": len({r["company_code"] for r in alias_rows if sum(1 for x in alias_rows if x["company_code"] == r["company_code"]) > 1}),
-              "future_information_checks": "PASS",
+              "future_information_checks": "STRUCTURAL_PASS_ON_THIRD_PARTY_TIMESTAMPS",
+              "official_TDnet_timestamp_verification": "PENDING",
               "candidate_membership_recheck": "PASS",
               "actual_buyback_classification": "NOT_ESTABLISHED_TITLE_METADATA_ONLY",
               "alpha_validation": "NOT_RUN"
