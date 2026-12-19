@@ -142,15 +142,21 @@ def reconcile(official_raw, third_raw, output_dir):
 
     for key in sorted(set(om) | set(tm)):
         olist, tlist = om.get(key, []), tm.get(key, [])
-        common = min(len(olist), len(tlist))
+        # A DiscNo mapping is emitted only for a unique 1:1 exact key.
+        # Multiplicity on either side invalidates every candidate pair for this key.
         if len(olist) > 1 or len(tlist) > 1:
             ambiguous.append({
                 "code": key[0], "date": key[1], "title_norm": key[2],
                 "official_count": len(olist), "third_party_count": len(tlist),
-                "resolution": "MULTIPLICITY_REVIEW_REQUIRED"
+                "official_disc_nos": ";".join(x["source_id"] for x in olist),
+                "third_party_ids": ";".join(x["source_id"] for x in tlist),
+                "resolution": "MULTIPLICITY_REVIEW_REQUIRED_NO_AUTO_LINK"
             })
-        for i in range(common):
-            o, t = olist[i], tlist[i]
+            official_only.extend(olist)
+            third_only.extend(tlist)
+            continue
+        if len(olist) == 1 and len(tlist) == 1:
+            o, t = olist[0], tlist[0]
             exact.append((o, t))
             used_official.add(id(o)); used_third.add(id(t))
             if o["time"] != t["time"]:
@@ -164,8 +170,28 @@ def reconcile(official_raw, third_raw, output_dir):
                          datetime.strptime(t["datetime"], "%Y-%m-%d %H:%M:%S")).total_seconds()
                     )
                 })
-        official_only.extend(x for x in olist[common:])
-        third_only.extend(x for x in tlist[common:])
+        elif olist:
+            official_only.extend(olist)
+        elif tlist:
+            third_only.extend(tlist)
+
+    exact_match_rows = []
+    for official_row, third_row in exact:
+        exact_match_rows.append({
+            "official_disc_no": official_row["source_id"],
+            "third_party_id": third_row["source_id"],
+            "company_code": official_row["code"],
+            "company_name": official_row["name"] or third_row["name"],
+            "disc_date": official_row["date"],
+            "official_disc_time": official_row["time"],
+            "third_party_time": third_row["time"],
+            "official_time_source": official_row["time_source"],
+            "title": official_row["title"],
+            "disc_status": official_row["status"],
+            "rev_no": official_row["rev_no"],
+            "is_buyback_title": official_row["is_buyback_title"],
+            "match_rule": "UNIQUE_EXACT_CODE_DATE_TITLE"
+        })
 
     # Candidate fuzzy matches within the same code/date are diagnostics only.
     third_by_code_date = defaultdict(list)
@@ -201,6 +227,8 @@ def reconcile(official_raw, third_raw, output_dir):
         "official_rows_rejected_missing_code_title_or_date": len(official_raw) - len(official),
         "third_party_rows_rejected_missing_code_title_or_date": len(third_raw) - len(third),
         "exact_match_rows": len(exact),
+        "exact_match_mapping_rows": len(exact_match_rows),
+        "ambiguous_keys_auto_linked": 0,
         "official_only_rows": len(official_only),
         "third_party_only_rows": len(third_only),
         "exact_match_timestamp_differences": len(timestamp_diffs),
@@ -238,6 +266,9 @@ def reconcile(official_raw, third_raw, output_dir):
                 return
             w = csv.DictWriter(f, fieldnames=list(rows[0]))
             w.writeheader(); w.writerows(rows)
+    write_csv("tdnet_official_exact_matches.csv", exact_match_rows)
+    write_csv("tdnet_official_exact_buyback_matches.csv",
+              [row for row in exact_match_rows if row["is_buyback_title"]])
     write_csv("tdnet_official_only.csv", official_only)
     write_csv("tdnet_third_party_only.csv", third_only)
     write_csv("tdnet_timestamp_differences.csv", timestamp_diffs)
