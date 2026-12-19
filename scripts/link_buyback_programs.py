@@ -56,6 +56,22 @@ def registry_match(row, registry):
             return "anchor", p
         if did and did == str(p.get("completion_disclosure_id", "")):
             return "completion", p
+
+    # Some issuers explicitly identify the governing board resolution in each
+    # monthly disclosure title, which is stronger than a date-window heuristic.
+    title = str(row.get("title", "") or "")
+    import re
+    match = re.search(r"(20\\d{2})年(\\d{1,2})月(\\d{1,2})日開催の取締役会決議分", title)
+    if match and row.get("event_type", "") in STATUS_TYPES:
+        explicit_date = f"{int(match.group(1)):04d}-{int(match.group(2)):02d}-{int(match.group(3)):02d}"
+        anchored = [p for p in registry
+                    if normalize_company_code(p.get("company_code", "")) == company
+                    and str(p.get("resolution_date", ""))[:10] == explicit_date]
+        if len(anchored) == 1:
+            return "explicit_resolution_date", anchored[0]
+        if len(anchored) > 1:
+            return "ambiguous", anchored
+
     date = str(row.get("publication_datetime", ""))[:10]
     matches = [p for p in registry if normalize_company_code(p.get("company_code", "")) == company
                and row.get("event_type", "") in STATUS_TYPES
@@ -115,6 +131,21 @@ def link_programs(records, max_age_days=400, registry=None):
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_completion_reference",
                               link_confidence="high", program_link_review_required=False,
                               relation_type="program_status_or_execution", program_closure_signal=True)
+                output.append(result)
+                continue
+            if match_kind == "explicit_resolution_date":
+                source_level = str(match_value.get("source_level", ""))
+                provisional = any(marker in source_level for marker in (
+                    "provisional_metadata_link_only", "actual_totals_unverified",
+                    "monthly_actuals_unverified"
+                ))
+                result.update(program_id=match_value["program_id"],
+                              link_method="explicit_resolution_date_in_title",
+                              link_confidence="medium" if not provisional else "low",
+                              program_link_review_required=True,
+                              relation_type="program_status_or_execution")
+                if "終了" in (row.get("title") or "") or "完了" in (row.get("title") or ""):
+                    result["program_closure_signal"] = True
                 output.append(result)
                 continue
             if match_kind == "period":

@@ -118,6 +118,32 @@ assert regby["R2"]["program_id"]=="P2"
 assert regby["M2"]["program_id"]=="P2"
 assert regby["IA-R"]["program_id"]=="P3" and regby["IA-R"]["link_confidence"]=="low"
 print("PASS: source-reviewed registry identity, period matching, closure and provisional status")
+# Tokyo Marine-style parallel programs: monthly notices explicitly name their
+# governing board resolution date. The linker must not confuse the two programs.
+tokyo_registry = [
+ {"program_id":"TM-20260323","company_code":"8766","resolution_disclosure_id":"1233589",
+  "resolution_date":"2026-03-23","period_start":"2026-03-24","period_end":"2026-08-31",
+  "source_level":"issuer PDF"},
+ {"program_id":"TM-20260520","company_code":"8766","resolution_disclosure_id":"1254349",
+  "resolution_date":"2026-05-20","period_start":"2026-05-21","period_end":"2026-12-31",
+  "source_level":"issuer PDF"},
+]
+tokyo = mod.link_programs([
+ {"disclosure_id":"R1","company_code":"87660","publication_datetime":"2026-03-23T15:45:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"R2","company_code":"87660","publication_datetime":"2026-05-20T16:00:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"M1","company_code":"87660","publication_datetime":"2026-07-07T11:00:00","event_type":"market_buyback_status_or_result",
+  "title":"自己株式の取得状況に関するお知らせ（2026年3月23日開催の取締役会決議分）"},
+ {"disclosure_id":"M2","company_code":"87660","publication_datetime":"2026-07-07T11:00:00","event_type":"market_buyback_status_or_result",
+  "title":"自己株式の取得状況に関するお知らせ（2026年5月20日開催の取締役会決議分）"},
+], registry=tokyo_registry)
+tm={x["disclosure_id"]:x for x in tokyo}
+assert tm["M1"]["program_id"]=="TM-20260323"
+assert tm["M2"]["program_id"]=="TM-20260520"
+assert tm["M1"]["link_method"]=="explicit_resolution_date_in_title"
+assert tm["M2"]["link_method"]=="explicit_resolution_date_in_title"
+assert tm["M1"]["program_link_review_required"] is True
+assert tm["M2"]["program_link_review_required"] is True
+
 
 # Registry matching normalizes 4-digit listed codes to the 5-digit TDnet code form.
 code_registry = [
