@@ -40,6 +40,10 @@ Adjusted histories may be recalculated retroactively after corporate actions. Do
 
 Use valuation `MktCap` (million yen) as the consistent market-cap field. It is calculated using shares excluding treasury stock. Do not mix it with the OHLC-side market-cap calculation based on shares including treasury stock.
 
+**Valuation PIT timing:** the official valuation spec says the API is normally updated around 16:30 JST daily and uses that date's closing price. Financial-result disclosures are generally reflected from the following business day's data. Per-record J-Quants availability timestamps are not provided. For a disclosure on date D, the joiner therefore uses only a valuation row dated strictly before D and excludes the event-date valuation. A prior-session row is expected to have been available around 16:30 on its own date, but its exact actual availability is not proven.
+
+**Entry policy:** the current joiner uses the next issuer trading session's open. This is a conservative delayed-entry baseline, not necessarily the first executable opportunity for a disclosure made before market close. It must not be labelled "first executable price." Same-day entry requires verified official publication time and intraday data.
+
 Historical master snapshots can return delisted companies for dates on which they were listed. The API does not directly supply listing/delisting dates or predecessor/successor lineage; reconstruct from dated master snapshots and maintain explicit code/name/merger lineage.
 
 ## 3. Project-specific plan assessment
