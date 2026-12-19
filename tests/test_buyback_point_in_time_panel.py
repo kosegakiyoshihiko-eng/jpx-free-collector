@@ -1,42 +1,38 @@
-import csv
-import importlib.util
-import pathlib
-import tempfile
-
-spec=importlib.util.spec_from_file_location("panel","scripts/build_buyback_point_in_time_panel.py")
-mod=importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
-
-assert mod.normalize_code("52800")=="5280"
-assert mod.normalize_code("A1230")=="A1230"
-assert mod.normalize_code("1234")=="1234"
-
+import csv,importlib.util,pathlib,tempfile
+s=importlib.util.spec_from_file_location("panel","scripts/build_buyback_point_in_time_panel.py");m=importlib.util.module_from_spec(s);s.loader.exec_module(m)
+assert m.normalize_code("52800")=="5280" and m.normalize_code("A1230")=="A1230"
+assert m.classify_title("自己株取得に係る事項の決定に関するお知らせ")=="resolution_candidate"
 with tempfile.TemporaryDirectory() as td:
-    root=pathlib.Path(td)
-    inp=root/"all.csv"; cohort=root/"cohort.csv"; events=root/"events.csv"; monthly=root/"monthly.csv"
-    fields=["id","publication_datetime","company_code","company_name","title","document_url"]
-    rows=[
-      ["1","2022-01-01 10:00:00","12340","Issuer A","自己株式取得に係る事項の決定に関するお知らせ","https://x/1.pdf"],
-      ["2","2022-02-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","https://x/2.pdf"],
-      ["3","2022-03-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","https://x/3.pdf"],
-      ["4","2022-03-02 10:00:00","12340","Issuer A","ToSTNeT-3による自己株式の取得結果に関するお知らせ","https://x/4.pdf"],
-      ["5","2022-01-01 10:00:00","56780","Issuer B","自己株式取得に係る事項の決定に関するお知らせ","https://x/5.pdf"],
-      ["6","2022-02-01 10:00:00","56780","Issuer B","自己株式の取得状況に関するお知らせ","https://x/6.pdf"],
-      ["7","2022-01-01 10:00:00","90120","Issuer C","Ｅ種優先株式（自己株式）に係る金銭対価の取得条項の行使による取得完了","https://x/7.pdf"],
-      ["8","2022-01-01 10:00:00","34560","Issuer D","決算短信","https://x/8.pdf"],
-    ]
-    with inp.open("w",encoding="utf-8-sig",newline="") as f:
-        w=csv.writer(f);w.writerow(fields);w.writerows(rows)
-    result=mod.build_panels(inp,cohort,events,monthly,min_status=2)
-    with cohort.open(encoding="utf-8-sig",newline="") as f: c=list(csv.DictReader(f))
-    with events.open(encoding="utf-8-sig",newline="") as f: e=list(csv.DictReader(f))
-    with monthly.open(encoding="utf-8-sig",newline="") as f: m=list(csv.DictReader(f))
-    assert result["candidate_issuers"]==1
-    assert result["event_rows"]==4
-    assert result["duplicate_disclosure_ids"]==0
-    assert len(m)==3
-    assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
-    feb=next(x for x in m if x["event_month"]=="2022-02")
-    assert feb["availability_timestamp"]=="2022-02-28 23:59:59"
-    assert all(x["actual_execution_amounts_inferred"]==0 for x in []) # output does not add amount fields
-    assert all("actual_amount" not in x for x in e)
-print("PASS: normalized issuer grouping, candidate rule, event PIT timestamp, monthly cumulative counts, no inferred actuals")
+ root=pathlib.Path(td);inp=root/"all.csv";co=root/"cohort.csv";ev=root/"events.csv";mo=root/"monthly.csv"
+ fields=["id","publication_datetime","company_code","company_name","title","document_url"]
+ rows=[
+ ["1","2022-01-01 10:00:00","12340","Issuer A","自己株式取得に係る事項の決定に関するお知らせ","u1"],
+ ["2","2022-02-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u2"],
+ ["3","2022-03-01 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u3"],
+ ["4","2022-03-02 10:00:00","12340","Issuer A","ToSTNeT-3による自己株式の取得結果に関するお知らせ","u4"],
+ ["5","2022-01-01 10:00:00","56780","Issuer B","自己株式取得に係る事項の決定に関するお知らせ","u5"],
+ ["6","2022-02-01 10:00:00","56780","Issuer B","自己株式の取得状況に関するお知らせ","u6"],
+ ["7","2022-01-01 10:00:00","90120","Issuer C","Ｅ種優先株式（自己株式）に係る金銭対価の取得条項の行使による取得完了","u7"],
+ ["8","2022-01-01 10:00:00","34560","Issuer D","決算短信","u8"],
+ ["9","2022-01-02 10:00:00","90720","ニッコンＨＤ","自己株取得に係る事項の決定に関するお知らせ","u9"],
+ ["10","2022-01-02 10:00:00","93630","大運","自己株取得に係る事項の決定に関するお知らせ","u10"],
+ ["11","2022-01-02 10:00:00","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u11"],
+ ["12","2022-01-02 10:00:00","72130","レシップＨＤ","自己株取得に係る事項の決定に関するお知らせ","u12"],
+ ["13","2022-02-02 10:00:00","12340","Issuer A","自己株式の取得状況に関するお知らせ","u13"]]
+ with inp.open("w",encoding="utf-8-sig",newline="") as f:w=csv.writer(f);w.writerow(fields);w.writerows(rows)
+ result=m.build_panels(inp,co,ev,mo)
+ with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
+ with ev.open(encoding="utf-8-sig",newline="") as f:e=list(csv.DictReader(f))
+ with mo.open(encoding="utf-8-sig",newline="") as f:months=list(csv.DictReader(f))
+ assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
+ assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
+ assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213"}
+ assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
+ jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
+ feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
+ assert jan["resolution_candidate_cumulative"]==1 and jan["monthly_status_candidate_cumulative"]==0
+ assert feb["monthly_status_candidate_cumulative"]==2
+ assert jan["availability_timestamp"]=="2022-01-31 23:59:59"
+ assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
+ assert result["actual_execution_amounts_inferred"]==0
+print("PASS: lossless candidate retention, four omitted-title cases, no future-based cohort selection, month-end snapshots")
