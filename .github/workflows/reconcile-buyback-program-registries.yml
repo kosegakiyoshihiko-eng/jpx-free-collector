@@ -1,4 +1,4 @@
-name: Buyback program registry reconciliation
+name: Buyback source-registry alias audit
 
 on:
   pull_request:
@@ -20,7 +20,7 @@ permissions:
   contents: read
 
 jobs:
-  reconcile:
+  audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -28,20 +28,20 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile and test reconciliation
+      - name: Compile and test source alias audit
         run: |
           python -m py_compile scripts/reconcile_buyback_program_registries.py tests/test_buyback_program_registry_reconciliation.py
           python tests/test_buyback_program_registry_reconciliation.py
-      - name: Build canonical program registry
+      - name: Build source alias audit
         run: |
           python scripts/reconcile_buyback_program_registries.py \
             --cross-registry data/cross_company_verified_program_registry_20261219.csv \
             --verified-registry data/verified_buyback_program_registry_yoshicon_ia.csv \
-            --output-dir buyback_program_reconciliation
-      - name: Upload reconciled registry and source-conflict ledger
+            --output-dir buyback_source_alias_audit
+      - name: Upload alias map and source-variant ledger
         uses: actions/upload-artifact@v4
         with:
-          name: buyback-program-registry-reconciliation
-          path: buyback_program_reconciliation/
+          name: buyback-source-registry-alias-audit
+          path: buyback_source_alias_audit/
           if-no-files-found: error
           retention-days: 30
