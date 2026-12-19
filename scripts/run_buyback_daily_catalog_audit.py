@@ -36,12 +36,17 @@ def run(db_path: Path, cohort_csv: Path, output_dir: Path) -> dict:
         raise FileNotFoundError(f"Source database not found: {db}")
     if not cohort.is_file():
         raise FileNotFoundError(f"Candidate cohort CSV not found: {cohort}")
-    if out == db.parent or db.parent in out.parents:
-        raise ValueError("Choose an audit output directory outside the source database directory.")
-    if out == db or db in out.parents:
-        raise ValueError("Audit output directory cannot contain or overwrite the source database.")
+    if out == db or out in db.parents or db.parent in out.parents:
+        raise ValueError(
+            "Choose a new audit output directory that neither contains nor is inside "
+            "the source database directory."
+        )
+    if out.exists():
+        raise FileExistsError(
+            f"Audit output directory already exists; choose a new path to avoid overwriting prior results: {out}"
+        )
 
-    out.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=False)
     integrity_dir = out / "sqlite_integrity"
     coverage_dir = out / "candidate_coverage"
 
