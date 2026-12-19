@@ -29,6 +29,13 @@ def is_candidate_title(title):
             or any(keyword.casefold() in t.casefold() for keyword in CANDIDATE_KEYWORDS))
 
 
+def normalize_company_code(value):
+    code = str(value or "").strip().upper()
+    if len(code) == 4 and code.isdigit():
+        return code + "0"
+    return code
+
+
 def classify(title):
     t = title or ""
     if "訂正" in t:
@@ -55,19 +62,23 @@ def build(input_csv, output_csv, min_status=2):
         "self_share_disclosures": 0, "resolution_candidates": 0,
         "monthly_status_candidates": 0, "tostnet_disclosures": 0,
         "correction_disclosures": 0, "treasury_disposals": 0,
-        "first_date": "", "last_date": "", "disclosure_ids": []
+        "first_date": "", "last_date": "", "disclosure_ids": [],
+        "source_company_codes": set(), "name_observations": []
     })
     with pathlib.Path(input_csv).open(encoding="utf-8-sig", newline="") as f:
         for row in csv.DictReader(f):
             title = row.get("title", "") or ""
             if not is_candidate_title(title):
                 continue
-            code = str(row.get("company_code", "")).strip()
+            source_code = str(row.get("company_code", "")).strip()
+            code = normalize_company_code(source_code)
             name = row.get("company_name", "")
             if not code:
                 continue
-            key = (code, name)
-            g = groups[key]
+            g = groups[code]
+            g["source_company_codes"].add(source_code)
+            if name:
+                g["name_observations"].append((row.get("publication_datetime", ""), name))
             g["self_share_disclosures"] += 1
             et = classify(title)
             if et == "resolution_candidate":
@@ -89,15 +100,23 @@ def build(input_csv, output_csv, min_status=2):
                 g["disclosure_ids"].append(row["id"])
 
     results = []
-    for (code, name), g in groups.items():
+    for code, g in groups.items():
         program_candidate = (
             g["resolution_candidates"] >= 1
             and (g["monthly_status_candidates"] >= min_status or g["tostnet_disclosures"] >= 2)
         )
+        names = sorted({name for _, name in g["name_observations"] if name})
+        ordered_names = sorted(g["name_observations"], key=lambda x: x[0])
+        first_name = ordered_names[0][1] if ordered_names else ""
+        last_name = ordered_names[-1][1] if ordered_names else ""
         results.append({
             "company_code": code,
-            "company_name": name,
-            **{k: v for k, v in g.items() if k != "disclosure_ids"},
+            "company_name": first_name,
+            "first_observed_company_name": first_name,
+            "last_observed_company_name": last_name,
+            "company_name_variants": ";".join(names),
+            "source_company_codes": ";".join(sorted(g["source_company_codes"])),
+            **{k: v for k, v in g.items() if k not in {"disclosure_ids", "source_company_codes", "name_observations"}},
             "program_research_candidate": program_candidate,
             "screening_rule": f"resolution>=1 and (monthly_status>={min_status} or ToSTNeT>=2)",
             "source_disclosure_ids": ";".join(g["disclosure_ids"]),
