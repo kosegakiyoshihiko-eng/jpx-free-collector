@@ -139,11 +139,17 @@
     "title_metadata_only_candidate_programs": 4322,
     "program_linkage_status": "LOCAL_ONLY_EXECUTED_AND_INDEPENDENTLY_KEY_CHECKED",
     "row_level_linkage_outputs_uploaded": false,
-    "linkage_methodology": "Exact canonical resolution/completion ID; exact issuer + official resolution date when unique; explicit resolution date in status title; unique non-overlapping verified period; otherwise active-resolution heuristic low-confidence or ambiguous fail-closed. Registry period matches do not override newer overlapping active candidate resolutions.",
+    "linkage_methodology": "Exact canonical resolution/completion ID; exact issuer + official resolution date when unique; explicit resolution date in status title; unique non-overlapping verified period match; otherwise active-resolution heuristic low-confidence or ambiguous fail-closed. Registry period matches do not override newer overlapping active candidate resolutions. Tender-offer result/announcement/application linked only by period remain low-confidence/review-required until the source body explicitly confirms the governing resolution.",
     "outputs_local_only": [
       "program_event_link_candidates.csv",
       "program_candidate_master.csv",
       "program_linkage_summary.json"
-    ]
+    ],
+    "event_crosswalk_status_counts": {
+      "exact_resolution_anchors": 7,
+      "documented_completion_legs": 3,
+      "heuristic_review_required_new_rows": 17,
+      "total_new_rows": 27
+    }
   }
 }
