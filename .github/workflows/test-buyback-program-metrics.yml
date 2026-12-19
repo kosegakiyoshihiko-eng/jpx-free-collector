@@ -42,6 +42,13 @@ jobs:
           yoshicon=[r for r in rows if r['company_code']=='5280']
           assert len(yoshicon)==4
           assert all(r['actuals_verified']=='True' for r in yoshicon)
+          tokyo=[r for r in rows if r['company_code']=='87660']
+          assert len(tokyo)==2 and all(r['actuals_verified']=='True' for r in tokyo)
+          march=next(r for r in tokyo if r['resolution_date']=='2026-03-23')
+          may=next(r for r in tokyo if r['resolution_date']=='2026-05-20')
+          assert float(march['amount_utilization_pct_calc']) > 99.99
+          assert float(may['amount_utilization_pct_calc']) == 100.0
+          assert float(may['share_utilization_pct_calc']) < 20.0
           ia=[r for r in rows if r['company_code']=='7509']
           assert len(ia)==1 and ia[0]['actuals_verified']=='False'
           assert ia[0]['amount_utilization_pct_calc']==''
