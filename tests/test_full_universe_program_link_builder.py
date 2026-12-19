@@ -61,7 +61,7 @@ with tempfile.TemporaryDirectory() as td:
  assert byid["C1"]["link_method"]=="verified_registry_completion"
  assert byid["R2"]["link_method"]=="title_candidate_resolution_anchor"
  assert byid["R2"]["link_confidence"]=="low"
- assert byid["R2"]["program_link_review_required"] is True
+ assert byid["R2"]["program_link_review_required"]=="True"
  assert byid["M2"]["program_id"]==byid["R2"]["program_id"]
  assert byid["M2"]["link_confidence"]=="low"
  assert byid["P1"]["link_method"]=="excluded_event_type"
