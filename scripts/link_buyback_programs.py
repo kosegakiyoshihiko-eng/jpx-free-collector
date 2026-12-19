@@ -133,11 +133,23 @@ def link_programs(records, max_age_days=400, registry=None):
                                       link_method="explicit_reference_company_code_mismatch",
                                       link_confidence="none", program_link_review_required=True)
                     else:
-                        result.update(program_id=explicit_id, link_method="explicit_reference_registry_validated",
-                                      link_confidence="high", program_link_review_required=False)
+                        source_level = str(explicit_programs[0].get("source_level", "")).lower()
+                        provisional = any(marker in source_level for marker in (
+                            "provisional_metadata_link_only", "actual_totals_unverified",
+                            "actual_amount_unverified", "actual_shares_unverified",
+                            "monthly_actuals_unverified"
+                        ))
+                        result.update(
+                            program_id=explicit_id,
+                            link_method=("explicit_reference_registry_validated_provisional"
+                                         if provisional else "explicit_reference_registry_validated"),
+                            link_confidence="low" if provisional else "high",
+                            program_link_review_required=provisional
+                        )
                 else:
-                    result.update(program_id=explicit_id, link_method="explicit_reference",
-                                  link_confidence="high", program_link_review_required=False)
+                    result.update(program_id=explicit_id, candidate_program_id=explicit_id,
+                                  link_method="explicit_reference_without_registry_review",
+                                  link_confidence="medium", program_link_review_required=True)
                 output.append(result)
                 continue
 
