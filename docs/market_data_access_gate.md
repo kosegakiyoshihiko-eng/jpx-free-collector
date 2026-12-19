@@ -80,7 +80,7 @@ The source database is opened with SQLite `mode=ro` and `PRAGMA query_only=ON`. 
 Synthetic regression run `50496090621` passed: direct-series match, missing-series status, multiple stored aliases, ambiguous 4/5-digit mapping, no price-value output, and source database hash unchanged.
 
 **The real local database has not been read by this Work Cloud session.** The local audit must run on the user's PC against:
-`C:\Users\kose\Documents\日本株投資Vault\70_情報源\AI用\日本株日足\data\catalog.sqlite3`
+`existing user-local catalog.sqlite3 path (recorded in the private Drive handoff)`
 using the clean full-universe artifact's `lossless_panel/issuer_cohort.csv`. No DB copy or raw prices should be uploaded to GitHub/Drive/ChatGPT. Return only the metadata-only audit output if its source terms permit sharing.
 
 ## 6. Current execution status
