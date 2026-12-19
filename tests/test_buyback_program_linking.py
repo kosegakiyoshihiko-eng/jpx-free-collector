@@ -197,3 +197,32 @@ print("PASS: IA registry preserves verified terms and leaves actual totals blank
 
 assert _ia["actual_asof"]=="2022-09-30"
 print("PASS: independently verified share-count date is retained while amount remains unknown")
+
+# Actual Tokyo Marine 2026 parallel programs from the reviewed registry.
+with open("data/verified_buyback_program_registry_yoshicon_ia.csv", encoding="utf-8-sig", newline="") as f:
+    actual_registry=list(_csv.DictReader(f))
+tm_records=[
+ {"disclosure_id":"1233589","company_code":"87660","publication_datetime":"2026-03-23T15:45:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"1244565","company_code":"87660","publication_datetime":"2026-05-08T11:00:00","event_type":"market_buyback_status_or_result","explicit_program_id":"BBP-TM-20260323-8766"},
+ {"disclosure_id":"1254349","company_code":"87660","publication_datetime":"2026-05-20T16:00:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"1257660","company_code":"87660","publication_datetime":"2026-06-05T11:00:00","event_type":"market_buyback_status_or_result","explicit_program_id":"BBP-TM-20260323-8766"},
+ {"disclosure_id":"1257874","company_code":"87660","publication_datetime":"2026-06-05T17:00:00","event_type":"market_buyback_status_or_result","explicit_program_id":"BBP-TM-20260520-8766"},
+ {"disclosure_id":"1263996","company_code":"87660","publication_datetime":"2026-07-07T11:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の取得状況に関するお知らせ（2026年3月23日開催の取締役会決議分）"},
+ {"disclosure_id":"1263995","company_code":"87660","publication_datetime":"2026-07-07T11:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の取得状況に関するお知らせ（2026年5月20日開催の取締役会決議分）"},
+ {"disclosure_id":"1270147","company_code":"87660","publication_datetime":"2026-08-04T11:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の取得状況および取得終了に関するお知らせ（2026年3月23日開催の取締役会決議分）"},
+ {"disclosure_id":"1296791","company_code":"87660","publication_datetime":"2026-11-17T11:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の取得状況および取得終了に関するお知らせ（2026年5月20日開催の取締役会決議分）"},
+]
+tm_linked=mod.link_programs(tm_records, registry=actual_registry)
+tm_byid={r["disclosure_id"]:r for r in tm_linked}
+assert tm_byid["1233589"]["program_id"]=="BBP-TM-20260323-8766"
+assert tm_byid["1244565"]["program_id"]=="BBP-TM-20260323-8766"
+assert tm_byid["1257660"]["program_id"]=="BBP-TM-20260323-8766"
+assert tm_byid["1254349"]["program_id"]=="BBP-TM-20260520-8766"
+assert tm_byid["1257874"]["program_id"]=="BBP-TM-20260520-8766"
+assert tm_byid["1263996"]["program_id"]=="BBP-TM-20260323-8766"
+assert tm_byid["1263995"]["program_id"]=="BBP-TM-20260520-8766"
+assert tm_byid["1270147"]["program_id"]=="BBP-TM-20260323-8766"
+assert tm_byid["1296791"]["program_id"]=="BBP-TM-20260520-8766"
+assert tm_byid["1270147"]["program_closure_signal"] is True
+assert tm_byid["1296791"]["program_closure_signal"] is True
+print("PASS: Tokyo Marine actual parallel resolutions, body/title links and separate completions")
