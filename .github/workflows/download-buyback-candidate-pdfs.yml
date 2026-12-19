@@ -39,7 +39,7 @@ on:
         default: ""
         type: string
       authorization_status:
-        description: Set confirmed only after written JPX permission or a valid license is obtained
+        description: Legacy direct-TDnet route only. Confirm only with written JPX permission or a TDnet API contract that explicitly covers direct PDF downloads from release.tdnet.info via Yanoshin. A J-Quants /td/files add-on alone is NOT sufficient.
         required: true
         default: "not_confirmed"
         type: choice
@@ -47,7 +47,7 @@ on:
           - not_confirmed
           - confirmed
       permission_reference:
-        description: Reference to the written permission or license; required when confirmed
+        description: Written JPX permission / TDnet API contract reference explicitly covering this direct-host retrieval method
         required: false
         default: ""
         type: string
@@ -81,13 +81,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Enforce written JPX permission or license gate
+      - name: Enforce separate permission for legacy direct TDnet-host retrieval
         env:
           AUTHORIZATION_STATUS: ${{ inputs.authorization_status }}
           PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
         run: |
           if [ "$AUTHORIZATION_STATUS" != "confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
-            echo "BLOCKED: JPX bulk retrieval requires written permission or a valid license reference."
+            echo "BLOCKED: legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient."
             exit 1
           fi
       - name: Enforce private owner-only GitHub storage gate
