@@ -108,7 +108,7 @@ jobs:
         run: |
           mkdir -p output/sequential_pit
           python scripts/build_buyback_pit_universe.py \
-            --input source/tdnet_buyback_candidates.csv \
+            --input source/tdnet_all_disclosures.csv \
             --events output/sequential_pit/pit_events.csv \
             --eligibility output/sequential_pit/issuer_eligibility.csv \
             --monthly output/sequential_pit/issuer_monthly_eligibility.csv \
@@ -127,6 +127,10 @@ jobs:
               with Path(path).open(encoding="utf-8-sig", newline="") as f:
                   return list(csv.DictReader(f))
           source = read(src)
+          all_source = read("source/tdnet_all_disclosures.csv")
+          import sys
+          sys.path.insert(0, "scripts")
+          import build_buyback_pit_universe as pit_builder
           loss_events = read("output/lossless_panel/disclosure_events.csv")
           cohorts = read("output/lossless_panel/issuer_cohort.csv")
           loss_months = read("output/lossless_panel/issuer_monthly_panel.csv")
@@ -146,8 +150,13 @@ jobs:
           cutoff_end = datetime(cutoff_dt.year, cutoff_dt.month, 1, 23, 59, 59)
           import calendar
           cutoff_end = cutoff_end.replace(day=calendar.monthrange(cutoff_dt.year, cutoff_dt.month)[1])
-          expected_pit = [r for r in source if datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end]
+          expected_pit = [
+              r for r in all_source
+              if pit_builder.is_candidate_title(r.get("title", ""))
+              and datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end
+          ]
           assert len(pit_events) == len(expected_pit)
+          assert len({r["id"] for r in pit_events}) == len(pit_events)
           assert {r["id"] for r in pit_events} == {r["id"] for r in expected_pit}
           assert all(datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end for r in pit_events)
           assert all(r["availability_timestamp"] == r["publication_datetime"] for r in pit_events)
@@ -187,6 +196,44 @@ jobs:
               assert str(r["research_eligible_asof_month_end"]).lower() == str(expected_eligible).lower(), r
               if expected_eligible:
                   assert datetime.strptime(r["eligibility_start_timestamp"], "%Y-%m-%d %H:%M:%S") <= asof
+              if r.get("company_name_asof_timestamp"):
+                  name_asof = datetime.strptime(r["company_name_asof_timestamp"], "%Y-%m-%d %H:%M:%S")
+                  assert name_asof <= asof, r
+                  latest = [e for e in by_code[r["company_code"]]
+                            if datetime.strptime(e["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= asof]
+                  assert r["company_name"] == latest[-1]["company_name"], r
+          # Preserve source-name variants as time-bounded episodes. These are
+          # source labels, not proof of legal name changes or issuer succession.
+          alias_rows = []
+          for code, rows in sorted(by_code.items()):
+              rows.sort(key=lambda r: (r["publication_datetime"], r["id"]))
+              episode = None
+              for event in rows:
+                  name = event.get("company_name", "")
+                  if episode is None or episode["company_name"] != name:
+                      if episode is not None:
+                          episode["last_observed_at"] = previous["publication_datetime"]
+                          episode["last_disclosure_id"] = previous["id"]
+                          alias_rows.append(episode)
+                      episode = {
+                          "company_code": code,
+                          "company_name": name,
+                          "first_observed_at": event["publication_datetime"],
+                          "first_disclosure_id": event["id"],
+                          "last_observed_at": event["publication_datetime"],
+                          "last_disclosure_id": event["id"],
+                          "identity_note": "source-name variant only; not a verified legal-name or successor mapping"
+                      }
+                  else:
+                      episode["last_observed_at"] = event["publication_datetime"]
+                      episode["last_disclosure_id"] = event["id"]
+                  previous = event
+              if episode is not None:
+                  alias_rows.append(episode)
+          with Path("output/sequential_pit/issuer_name_alias_history.csv").open("w", encoding="utf-8-sig", newline="") as f:
+              w = csv.DictWriter(f, fieldnames=list(alias_rows[0]))
+              w.writeheader()
+              w.writerows(alias_rows)
           assert len({r["company_code"] for r in cohorts}) == len(cohorts)
           assert all(r["cohort_usage"] == "descriptive_only_not_for_historical_backtest_selection" for r in cohorts)
           summary = {
@@ -196,10 +243,13 @@ jobs:
               "lossless_issuers": len(cohorts),
               "lossless_issuer_month_rows": len(loss_months),
               "sequential_pit_cutoff": cutoff,
+              "broad_self_share_source_rows_all_history": sum(1 for r in all_source if pit_builder.is_candidate_title(r.get("title", ""))),
               "sequential_pit_event_rows": len(pit_events),
               "sequential_pit_issuers": len({r["company_code"] for r in pit_events}),
               "eligible_issuers_by_cutoff": len(elig),
               "sequential_pit_month_rows": len(pit_months),
+              "issuer_name_alias_episodes": len(alias_rows),
+              "issuers_with_multiple_source_name_variants": len({r["company_code"] for r in alias_rows if sum(1 for x in alias_rows if x["company_code"] == r["company_code"]) > 1}),
               "future_information_checks": "PASS",
               "candidate_membership_recheck": "PASS",
               "actual_buyback_classification": "NOT_ESTABLISHED_TITLE_METADATA_ONLY",
