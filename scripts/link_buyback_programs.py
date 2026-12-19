@@ -121,8 +121,23 @@ def link_programs(records, max_age_days=400, registry=None):
                 continue
 
             if explicit:
-                result.update(program_id=str(explicit), link_method="explicit_reference",
-                              link_confidence="high", program_link_review_required=False)
+                explicit_id = str(explicit).strip()
+                if registry:
+                    explicit_programs = [p for p in registry if str(p.get("program_id", "")).strip() == explicit_id]
+                    if len(explicit_programs) != 1:
+                        result.update(program_id=None, candidate_program_id=explicit_id,
+                                      link_method="explicit_reference_missing_or_ambiguous_registry_program",
+                                      link_confidence="none", program_link_review_required=True)
+                    elif normalize_company_code(explicit_programs[0].get("company_code", "")) != normalize_company_code(row.get("company_code", "")):
+                        result.update(program_id=None, candidate_program_id=explicit_id,
+                                      link_method="explicit_reference_company_code_mismatch",
+                                      link_confidence="none", program_link_review_required=True)
+                    else:
+                        result.update(program_id=explicit_id, link_method="explicit_reference_registry_validated",
+                                      link_confidence="high", program_link_review_required=False)
+                else:
+                    result.update(program_id=explicit_id, link_method="explicit_reference",
+                                  link_confidence="high", program_link_review_required=False)
                 output.append(result)
                 continue
 
