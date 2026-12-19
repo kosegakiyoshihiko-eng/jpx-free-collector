@@ -105,10 +105,6 @@ def process_batch(batch_dir, ocr_fn=None):
             "pdf_path": row.get("pdf_path", ""),
             "pdf_sha256_expected": row.get("pdf_sha256", ""),
             "parser_version": PARSER_VERSION,
-        "runtime_versions": {
-            "python": platform.python_version(),
-            "pymupdf": getattr(pymupdf, "VersionBind", "unknown"),
-        },
         }
         if row.get("status") not in {"downloaded", "cached"}:
             result = {**base, "processing_status": "not_downloaded",
@@ -229,6 +225,10 @@ def process_batch(batch_dir, ocr_fn=None):
     summary = {
         "schema_version": "1.0",
         "parser_version": PARSER_VERSION,
+        "runtime_versions": {
+            "python": platform.python_version(),
+            "pymupdf": getattr(pymupdf, "VersionBind", "unknown"),
+        },
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "download_result_rows": len(download_rows),
         "processed_rows": len(parsed_rows),
