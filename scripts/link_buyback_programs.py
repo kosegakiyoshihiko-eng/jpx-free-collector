@@ -343,10 +343,16 @@ def link_programs(records, max_age_days=400, registry=None):
                         "candidate_unverified", "source_reconciliation_required"
                     ))
                 )
-                result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
-                              link_confidence="low" if provisional else "high",
-                              program_link_review_required=provisional,
-                              relation_type="program_status_or_execution")
+                tender_leg = event_type in {"tender_offer_result", "issuer_tender_offer_result",
+                                             "tender_offer_announcement", "tender_offer_or_application"}
+                result.update(
+                    program_id=match_value["program_id"],
+                    link_method=("verified_registry_period_match_tender_offer_review"
+                                 if tender_leg else "verified_registry_period_match"),
+                    link_confidence="low" if (provisional or tender_leg) else "high",
+                    program_link_review_required=bool(provisional or tender_leg),
+                    relation_type="program_status_or_execution"
+                )
                 if "終了" in (row.get("title") or "") or "完了" in (row.get("title") or ""):
                     result["program_closure_signal"] = True
                 output.append(result)
