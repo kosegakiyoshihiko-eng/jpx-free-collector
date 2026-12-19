@@ -156,3 +156,14 @@ for did in ["859603","860071","860100"]:
     assert ia_byid[did]["link_confidence"]=="low" and ia_byid[did]["program_link_review_required"] is True
 assert ia_byid["881712"]["program_id"]=="IA1" and ia_byid["881712"]["program_closure_signal"] is True
 print("PASS: IA Group verified terms with unverified monthly actuals remain review-required")
+
+# The committed IA Group registry row explicitly marks monthly actual totals as unverified.
+import csv as _csv
+with open("data/verified_buyback_program_registry_yoshicon_ia.csv", encoding="utf-8", newline="") as _f:
+    _registry_rows=list(_csv.DictReader(_f))
+_ia=next(r for r in _registry_rows if r["company_code"]=="7509")
+assert "actual_totals_unverified" in _ia["source_level"]
+assert _ia["limit_shares"]=="20000" and _ia["limit_amount_yen"]=="80000000"
+assert _ia["period_start"]=="2022-05-16" and _ia["period_end"]=="2022-09-30"
+assert _ia["actual_shares"]=="" and _ia["actual_amount_yen"]==""
+print("PASS: IA registry preserves verified terms and leaves actual totals blank")
