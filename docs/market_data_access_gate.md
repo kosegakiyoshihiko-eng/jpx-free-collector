@@ -101,7 +101,7 @@ A local-only comparator was added:
 - Fuzzy matches are diagnostic only and are never auto-linked.
 - The tool performs no network calls and writes only to the caller's local output directory.
 
-Synthetic regression run `50506734441` — PASS. It covers exact match, one-minute timestamp difference, official-only/third-party-only rows, fuzzy title diagnostics, duplicates, revision/delete states, date-only rows, JSON/CSV inputs, and source immutability.
+Synthetic regression runs `50506734441` and `50506892713` — PASS. The latest run additionally tests direct ingestion of the official gzip-compressed `/td/bulk` CSV. It covers exact match, one-minute timestamp difference, official-only/third-party-only rows, fuzzy title diagnostics, duplicates, revision/delete states, date-only rows, JSON/CSV inputs, and source immutability.
 
 **Acceptance boundary:** an official `DiscDate/DiscTime` match validates the event's official publication timestamp; it does not establish the time Yanoshin or J-Quants exposed the record to their own API clients. For strategy entry, use the official publication time plus a separately defined conservative execution rule (e.g. next executable market session); do not infer vendor availability from the index timestamp.
 
