@@ -196,6 +196,8 @@ def main():
     rows, summary = reconcile(monthly, metadata)
     linked_rows, link_summary = link_monthly_rows(rows, registry_rows)
     summary.update(link_summary)
+    summary["program_link_assigned"] = link_summary["program_linked_rows"] == len(monthly)
+    summary["program_link_scope"] = "canonical registry match by exact issuer|resolution-date key; review remains required"
     summary["index_source"] = source
     summary["canonical_registry_rows"] = len(registry_rows)
     print(json.dumps({"summary": summary, "matched_rows": linked_rows}, ensure_ascii=False, indent=2))
