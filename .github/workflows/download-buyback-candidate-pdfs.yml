@@ -1,0 +1,155 @@
+name: Bulk download all buyback candidate PDFs
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Completed metadata collection run containing tdnet-buyback-metadata-{run_id}
+        required: true
+        default: "50482654835"
+        type: string
+      expected_candidate_count:
+        description: Fail closed if the candidate CSV row count differs
+        required: true
+        default: "28912"
+        type: string
+      start_index:
+        description: Inclusive candidate row index
+        required: true
+        default: "0"
+        type: string
+      end_index:
+        description: Exclusive candidate row index
+        required: true
+        default: "28912"
+        type: string
+      batch_size:
+        description: PDFs per job; 1000 yields 29 jobs for 28,912 candidates
+        required: true
+        default: "1000"
+        type: string
+      delay_seconds:
+        description: Delay between document requests in each worker
+        required: true
+        default: "1.05"
+        type: string
+      resume_run_id:
+        description: Optional prior PDF-batch workflow run ID for reusing already downloaded PDFs
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      candidate_count: ${{ steps.plan.outputs.candidate_count }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download the completed metadata artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          gh run download "$SOURCE_RUN_ID" --repo "$REPOSITORY" \
+            --name "tdnet-buyback-metadata-$SOURCE_RUN_ID" --dir metadata
+          CANDIDATE_FILE="$(find metadata -type f -name tdnet_buyback_candidates.csv -print -quit)"
+          test -n "$CANDIDATE_FILE"
+          mkdir -p candidate_input
+          cp "$CANDIDATE_FILE" candidate_input/tdnet_buyback_candidates.csv
+      - name: Validate candidate count and build bounded matrix
+        id: plan
+        env:
+          EXPECTED: ${{ inputs.expected_candidate_count }}
+          START: ${{ inputs.start_index }}
+          END: ${{ inputs.end_index }}
+          BATCH: ${{ inputs.batch_size }}
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import csv, json, os
+          path = "candidate_input/tdnet_buyback_candidates.csv"
+          with open(path, encoding="utf-8-sig", newline="") as f:
+              count = sum(1 for _ in csv.DictReader(f))
+          expected = int(os.environ["EXPECTED"])
+          start, end, batch = int(os.environ["START"]), int(os.environ["END"]), int(os.environ["BATCH"])
+          if count != expected:
+              raise SystemExit(f"candidate count mismatch: expected={expected}, actual={count}")
+          if batch < 1 or batch > 2000 or not (0 <= start < end <= count):
+              raise SystemExit(f"invalid range/batch: count={count}, start={start}, end={end}, batch={batch}")
+          matrix = [{"start": i, "end": min(i + batch, end)} for i in range(start, end, batch)]
+          print("candidate_count=" + str(count))
+          print("matrix=" + json.dumps(matrix, separators=(",", ":")))
+          print("Planned batches:", len(matrix))
+          PY
+      - name: Preserve candidate CSV for worker jobs
+        uses: actions/upload-artifact@v4
+        with:
+          name: buyback-candidate-input
+          path: candidate_input/tdnet_buyback_candidates.csv
+          if-no-files-found: error
+          retention-days: 7
+
+  download:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download candidate CSV
+        uses: actions/download-artifact@v4
+        with:
+          name: buyback-candidate-input
+          path: candidate_input
+      - name: Restore previously downloaded PDFs when requested
+        if: ${{ inputs.resume_run_id != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          RESUME_RUN_ID: ${{ inputs.resume_run_id }}
+          START_INDEX: ${{ matrix.start }}
+          END_INDEX: ${{ matrix.end }}
+        run: |
+          mkdir -p resume
+          gh run download "$RESUME_RUN_ID" --repo "$REPOSITORY" \
+            --name "buyback-pdf-$START_INDEX-$END_INDEX" --dir resume || true
+          RESUME_PDF_DIR="$(find resume -type d -name pdf -print -quit)"
+          if [ -n "$RESUME_PDF_DIR" ]; then
+            mkdir -p buyback_pdf_batch
+            cp -a "$RESUME_PDF_DIR" buyback_pdf_batch/
+          fi
+      - name: Download PDF batch with retries, hashes and explicit failure ledger
+        run: |
+          python scripts/download_buyback_candidate_pdfs.py \
+            --candidate-csv candidate_input/tdnet_buyback_candidates.csv \
+            --start-index ${{ matrix.start }} \
+            --end-index ${{ matrix.end }} \
+            --output-dir buyback_pdf_batch \
+            --delay-seconds ${{ inputs.delay_seconds }} \
+            --max-retries 4 --timeout 45
+      - name: Upload PDF batch and failure ledger
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buyback-pdf-${{ matrix.start }}-${{ matrix.end }}
+          path: buyback_pdf_batch/
+          if-no-files-found: warn
+          compression-level: 0
+          retention-days: 30
