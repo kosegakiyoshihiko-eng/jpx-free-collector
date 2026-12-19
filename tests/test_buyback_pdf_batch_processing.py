@@ -18,8 +18,8 @@ def make_pdf(path, text):
     page = doc.new_page()
     if text:
         # PyMuPDF's default Helvetica font cannot encode Japanese glyphs; use
-    # its built-in Japanese CJK font so extraction tests the parser, not tofu.
-    page.insert_text((72, 72), text, fontname="japan", fontsize=11)
+        # its built-in Japanese CJK font so extraction tests the parser, not tofu.
+        page.insert_text((72, 72), text, fontname="japan", fontsize=11)
     doc.save(path)
     doc.close()
 
