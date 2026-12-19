@@ -1,0 +1,47 @@
+name: Buyback program registry reconciliation
+
+on:
+  pull_request:
+    paths:
+      - "scripts/reconcile_buyback_program_registries.py"
+      - "tests/test_buyback_program_registry_reconciliation.py"
+      - "data/*buyback*registry*.csv"
+      - ".github/workflows/reconcile-buyback-program-registries.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/reconcile_buyback_program_registries.py"
+      - "tests/test_buyback_program_registry_reconciliation.py"
+      - "data/*buyback*registry*.csv"
+      - ".github/workflows/reconcile-buyback-program-registries.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile and test reconciliation
+        run: |
+          python -m py_compile scripts/reconcile_buyback_program_registries.py tests/test_buyback_program_registry_reconciliation.py
+          python tests/test_buyback_program_registry_reconciliation.py
+      - name: Build canonical program registry
+        run: |
+          python scripts/reconcile_buyback_program_registries.py \
+            --cross-registry data/cross_company_verified_program_registry_20261219.csv \
+            --verified-registry data/verified_buyback_program_registry_yoshicon_ia.csv \
+            --output-dir buyback_program_reconciliation
+      - name: Upload reconciled registry and source-conflict ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: buyback-program-registry-reconciliation
+          path: buyback_program_reconciliation/
+          if-no-files-found: error
+          retention-days: 30
