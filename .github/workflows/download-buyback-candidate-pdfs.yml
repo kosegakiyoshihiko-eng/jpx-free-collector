@@ -51,6 +51,19 @@ on:
         required: false
         default: ""
         type: string
+      artifact_storage_status:
+        description: Separate confirmation that candidate metadata, PDFs and derived text may be stored in GitHub Actions artifacts
+        required: true
+        default: "not_confirmed"
+        type: choice
+        options:
+          - not_confirmed
+          - confirmed
+      artifact_storage_reference:
+        description: Separate written permission/license reference covering GitHub-hosted artifact storage and transfer
+        required: false
+        default: ""
+        type: string
 
 permissions:
   actions: read
@@ -75,6 +88,15 @@ jobs:
         run: |
           if [ "$AUTHORIZATION_STATUS" != "confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
             echo "BLOCKED: JPX bulk retrieval requires written permission or a valid license reference."
+            exit 1
+          fi
+      - name: Enforce separate GitHub artifact storage and transfer rights gate
+        env:
+          ARTIFACT_STORAGE_STATUS: ${{ inputs.artifact_storage_status }}
+          ARTIFACT_STORAGE_REFERENCE: ${{ inputs.artifact_storage_reference }}
+        run: |
+          if [ "$ARTIFACT_STORAGE_STATUS" != "confirmed" ] || [ -z "$ARTIFACT_STORAGE_REFERENCE" ]; then
+            echo "BLOCKED: GitHub Actions artifact storage/transfer requires separate written permission or license coverage."
             exit 1
           fi
       - name: Download the completed metadata artifact
@@ -190,6 +212,7 @@ jobs:
           echo "exit_code=$code" >> "$GITHUB_OUTPUT"
           exit 0
       - name: Upload PDF batch and failure ledger
+        id: upload
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -198,3 +221,22 @@ jobs:
           if-no-files-found: warn
           compression-level: 0
           retention-days: 30
+      - name: Fail the job when download, processing or artifact upload is incomplete
+        if: always()
+        env:
+          DOWNLOAD_EXIT_CODE: ${{ steps.download.outputs.exit_code }}
+          PROCESS_EXIT_CODE: ${{ steps.process.outputs.exit_code }}
+          UPLOAD_OUTCOME: ${{ steps.upload.outcome }}
+        run: |
+          if [ -z "$DOWNLOAD_EXIT_CODE" ] || [ "$DOWNLOAD_EXIT_CODE" != "0" ]; then
+            echo "FAILED: PDF download batch reported exit code '$DOWNLOAD_EXIT_CODE'."
+            exit 1
+          fi
+          if [ -z "$PROCESS_EXIT_CODE" ] || [ "$PROCESS_EXIT_CODE" != "0" ]; then
+            echo "FAILED: PDF processing batch reported exit code '$PROCESS_EXIT_CODE'."
+            exit 1
+          fi
+          if [ "$UPLOAD_OUTCOME" != "success" ]; then
+            echo "FAILED: PDF batch artifact upload outcome was '$UPLOAD_OUTCOME'."
+            exit 1
+          fi
