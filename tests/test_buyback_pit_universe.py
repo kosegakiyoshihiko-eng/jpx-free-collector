@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as td:
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
-    assert not any(r["disclosure_id"]=="d3" for r in events)
+    assert not any(r["id"]=="d3" for r in events)
 
     with mo.open(encoding="utf-8-sig",newline="") as f:
         months=list(csv.DictReader(f))
