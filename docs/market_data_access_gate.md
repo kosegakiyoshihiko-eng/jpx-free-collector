@@ -241,3 +241,10 @@ KDDI's 2026-06-10 tender-offer result index row (`1258221`) is now `HEURISTIC_RE
 The linker now keeps period-only matches for `tender_offer_result`, `tender_offer_announcement`, and `tender_offer_or_application` at low confidence/review-required until a direct resolution-ID/date reference is confirmed. The 27 new Event Crosswalk rows therefore comprise 7 exact resolution anchors, 3 documented completion legs, and 17 heuristic/review-required events.
 
 The full 44,096-event local link was rerun after this change. Independent checks again passed: 44,096 unique event IDs preserved, 4,343 candidate master rows, 21 canonical registry rows retained (20 event-linked + one registry-only), 4,322 title-only candidates remain low/review-required, and zero backtest permissions.
+
+
+### 9.8 Monthly source ledger crosswalk closure
+
+The 11 monthly-source disclosure IDs have now been added to the Event Crosswalk and mapped to the canonical program IDs in Program Anchors. The Event Crosswalk now contains 69 unique legacy IDs: 67 candidate-index matches, one non-candidate disclosure, and one known index-gap/official-PDF-only case. All 11/11 Monthly Sources IDs are now represented in the crosswalk.
+
+Two Monthly Sources rows retain `source_reconciliation_required=true`. Program membership is recorded separately from actual-amount reconciliation; this crosswalk update does not close the two amount/source discrepancies and does not authorize those rows for backtesting.
