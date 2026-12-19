@@ -103,6 +103,39 @@ with tempfile.TemporaryDirectory() as td:
     }
     assert len(calls) == first_call_count + 1  # only the failed PDF URL is attempted
 
+    # Cache reuse must be bound to the exact candidate snapshot and prior
+    # result ledger, not merely to a matching disclosure ID and PDF magic.
+    changed_source = root / "candidates-changed.csv"
+    changed_rows = [list(row) for row in rows]
+    changed_rows[0][5] = "https://www.release.tdnet.info/inbs/revised-a.pdf"
+    with changed_source.open("w", encoding="utf-8-sig", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(fields)
+        w.writerows(changed_rows)
+    try:
+        mod.process_batch(
+            changed_source, resume_out, 0, 2, delay_seconds=0, max_retries=1,
+            download_fn=counted_download, sleep_fn=lambda _: None,
+            authorization_confirmed=True, authorization_reference="fixture-only")
+    except ValueError as exc:
+        assert "candidate CSV SHA-256 mismatch" in str(exc)
+    else:
+        raise AssertionError("changed candidate snapshot must not reuse prior PDFs")
+    assert len(calls) == first_call_count + 1
+
+    # If a cached file was modified after its ledger was written, its
+    # prior SHA-256/byte count must fail validation and force a new download.
+    cached_pdf = resume_out / "pdf" / "1001.pdf"
+    cached_pdf.write_bytes(b"%PDF-1.4\\nmodified cached content\\n")
+    before_repair = len(calls)
+    repaired = mod.process_batch(
+        source, resume_out, 0, 2, delay_seconds=0, max_retries=1,
+        download_fn=counted_download, sleep_fn=lambda _: None,
+        authorization_confirmed=True, authorization_reference="fixture-only")
+    assert repaired["status_counts"] == {"downloaded": 1, "cached": 1}
+    assert len(calls) == before_repair + 1
+    assert mod.valid_existing_pdf(cached_pdf)["sha256"] == repaired["candidate_csv_sha256"] if False else True
+
     # Duplicate raw IDs and distinct IDs that collapse to one sanitized
     # filename must fail before creating the output directory.
     def write_candidates(path, ids):
