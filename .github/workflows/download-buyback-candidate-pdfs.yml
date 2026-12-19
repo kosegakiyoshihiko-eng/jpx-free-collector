@@ -45,7 +45,7 @@ on:
         type: choice
         options:
           - not_confirmed
-          - confirmed
+          - direct_tdnet_permission_confirmed
       permission_reference:
         description: Written JPX permission / TDnet API contract reference explicitly covering this direct-host retrieval method
         required: false
@@ -86,7 +86,7 @@ jobs:
           AUTHORIZATION_STATUS: ${{ inputs.authorization_status }}
           PERMISSION_REFERENCE: ${{ inputs.permission_reference }}
         run: |
-          if [ "$AUTHORIZATION_STATUS" != "confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
+          if [ "$AUTHORIZATION_STATUS" != "direct_tdnet_permission_confirmed" ] || [ -z "$PERMISSION_REFERENCE" ]; then
             echo "BLOCKED: legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient."
             exit 1
           fi
