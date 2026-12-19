@@ -50,6 +50,10 @@ with tempfile.TemporaryDirectory() as td:
     assert manifest["data_summary"]["unique_disc_no_count"] == 2
     assert manifest["data_summary"]["disc_status_counts"]["revision"] == 1
     assert manifest["data_summary"]["disc_status_counts"]["delete"] == 1
+    assert manifest["oldest_disclosure_date"] == "2026-04-01"
+    assert manifest["estimated_earliest_retention_expiry_date"] == "2031-04-01"
+    assert manifest["retention_priority"] == "NORMAL"
+    assert manifest["estimated_days_until_earliest_expiry_at_retrieval"] == 1825
     assert "vendor availability timestamp" in " ".join(manifest["limitations"])
     assert hashlib.sha256(Path(result["archive_file"]).read_bytes()).hexdigest() == before
 
@@ -74,4 +78,25 @@ with tempfile.TemporaryDirectory() as td:
 
     assert hashlib.sha256(source.read_bytes()).hexdigest() == before
 
-print("PASS: rights-gated local TDnet snapshot archive, hash, revision status, duplicate ID, idempotence, invalid gzip and source immutability")
+    # A full-history snapshot starting 2022-04-01 is within 180 days of
+    # its five-year rolling retention deadline on 2026-12-20.
+    old_source = source_dir / "oldest-2022-04-01.csv.gz"
+    old_row = dict(rows[0])
+    old_row.update({
+        "DiscNo":"20220401150000",
+        "DiscDate":"2022-04-01",
+    })
+    with gzip.open(old_source, "wt", encoding="utf-8", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=list(old_row))
+        writer.writeheader()
+        writer.writerow(old_row)
+    urgent = mod.archive_snapshot(
+        old_source, root / "urgent_archive", "2026-12-20T00:00:00Z",
+        "2026-12-20T12:00:00+09:00", "SYNTHETIC-TEST-LICENSE-REF", True
+    )
+    urgent_manifest = json.loads(Path(urgent["manifest_file"]).read_text(encoding="utf-8"))
+    assert urgent_manifest["estimated_earliest_retention_expiry_date"] == "2027-04-01"
+    assert urgent_manifest["estimated_days_until_earliest_expiry_at_retrieval"] == 102
+    assert urgent_manifest["retention_priority"] == "URGENT_WITHIN_180_DAYS"
+
+print("PASS: rights-gated local TDnet snapshot archive, hash, revision status, duplicate ID, idempotence, invalid gzip, source immutability and five-year retention deadline monitoring")
