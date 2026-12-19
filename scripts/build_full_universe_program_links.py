@@ -82,7 +82,7 @@ def build(events_in, registry, output_dir):
             program_by_id[pid]["resolution_anchor_duplicate_count"] += 1
             continue
         source_level = (
-            registry_by_id.get(pid, {}).get("source_level", "")
+            registry_by_id.get(pid, {}).get("source_level") or registry_by_id.get(pid, {}).get("source_status", "")
             if pid in registry_by_id else "title_metadata_candidate_only"
         )
         program_by_id[pid] = {
@@ -120,7 +120,7 @@ def build(events_in, registry, output_dir):
             "resolution_link_confidence": "none",
             "program_link_review_required": True,
             "canonical_registry_match": "true",
-            "source_level": registry_row.get("source_level", ""),
+            "source_level": registry_row.get("source_level") or registry_row.get("source_status", ""),
             "resolution_anchor_duplicate_count": 0,
             "pitr_ready": registry_row.get("pitr_ready", "false"),
             "price_join_ready": registry_row.get("price_join_ready", "false"),
