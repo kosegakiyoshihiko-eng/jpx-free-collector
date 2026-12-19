@@ -103,6 +103,30 @@ def build(events_in, registry, output_dir):
             "backtest_allowed": registry_by_id.get(pid, {}).get("backtest_allowed", "false"),
         }
 
+    # Preserve every source-reviewed canonical program, including programs
+    # with no event row in the supplied candidate panel. Absence from the
+    # candidate panel is a coverage state, not proof that the program did not exist.
+    for pid, registry_row in registry_by_id.items():
+        if pid in program_by_id:
+            continue
+        program_by_id[pid] = {
+            "program_id": pid,
+            "company_code": registry_row.get("company_code", ""),
+            "company_name": registry_row.get("company_name", ""),
+            "resolution_disclosure_id": registry_row.get("resolution_disclosure_id", ""),
+            "resolution_publication_datetime": registry_row.get("resolution_date", ""),
+            "resolution_title": "",
+            "resolution_link_method": "canonical_registry_only_no_candidate_event",
+            "resolution_link_confidence": "none",
+            "program_link_review_required": True,
+            "canonical_registry_match": "true",
+            "source_level": registry_row.get("source_level", ""),
+            "resolution_anchor_duplicate_count": 0,
+            "pitr_ready": registry_row.get("pitr_ready", "false"),
+            "price_join_ready": registry_row.get("price_join_ready", "false"),
+            "backtest_allowed": registry_row.get("backtest_allowed", "false"),
+        }
+
     event_types = Counter(str(r.get("event_type", "") or "blank") for r in linked)
     methods = Counter(str(r.get("link_method", "") or "blank") for r in linked)
     confidence = Counter(str(r.get("link_confidence", "") or "blank") for r in linked)
@@ -121,6 +145,18 @@ def build(events_in, registry, output_dir):
         "resolution_candidate_event_rows": sum(r.get("event_type") in RESOLUTION_TYPES for r in events),
         "program_candidate_master_rows": len(program_by_id),
         "canonical_registry_programs_linked": len({r["program_id"] for r in registry_linked}),
+        "canonical_registry_programs_total": len(registry_by_id),
+        "canonical_registry_programs_matched": sum(pid in program_by_id and
+            program_by_id[pid]["resolution_link_method"] != "canonical_registry_only_no_candidate_event"
+            for pid in registry_by_id),
+        "canonical_registry_programs_without_candidate_event": sum(
+            program_by_id[pid]["resolution_link_method"] == "canonical_registry_only_no_candidate_event"
+            for pid in registry_by_id
+        ),
+        "registry_only_program_rows": sum(
+            r["resolution_link_method"] == "canonical_registry_only_no_candidate_event"
+            for r in program_by_id.values()
+        ),
         "title_metadata_only_program_candidates": sum(
             r["canonical_registry_match"] == "false" for r in program_by_id.values()
         ),
