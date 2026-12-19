@@ -38,5 +38,5 @@ with tempfile.TemporaryDirectory() as td:
     assert c["resolution_candidates"]=="0"
     assert summary["program_research_candidates"]==1
     assert {x["company_code"] for x in got} >= {"90720","93630","37600","72130"}
-    assert all(x["resolution_candidates"]=="1" for x in got if x["company_code"] in {"94790","10200","10860","12530"})
+    assert all(x["resolution_candidates"]=="1" for x in got if x["company_code"] in {"90720","93630","37600","72130"})
 print("PASS: company grouping, candidate threshold, ToSTNeT count, excluded preferred-share event")
