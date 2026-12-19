@@ -15,6 +15,10 @@
    - The official TDnet API is a paid service; a free public web interface is not equivalent to permission for bulk automated extraction.
 3. Yanoshin is treated only as a metadata/index source. Its redirect URL does not grant rights to the underlying TDnet PDF.
 
+## Existing holdout artifact exposure review
+
+The prior holdout run `50369131727` produced an artifact containing 50 source PDFs. The GitHub repository is public. This creates a potential redistribution/access-control issue that is separate from whether the source PDFs are publicly viewable on TDnet. No deletion, artifact-retention change, or repository-visibility change was made because that would destroy existing QA evidence or alter repository access. The artifact's public accessibility and retention should be reviewed by the owner; until then, do not link or redistribute the raw-PDF artifact. The holdout retrieval workflow is now fail-closed for future runs.
+
 ## Licensed alternative identified (not activated)
 
 JPX launched the individual-investor J-Quants TDnet add-on on 2026-05-18. The current official product information states:
