@@ -232,3 +232,12 @@ Local synthetic regressions passed for:
 - local-only full-universe program-link builder, including registry-only retention and duplicate-ID rejection.
 
 The prior G5 schema-candidate audit, official TDnet gzip comparator, and verified event-to-market-data join synthetic regressions also passed. These are synthetic/code regressions only; no user-PC SQLite database, official five-year TDnet bulk file, or all 4,342 candidate PDFs have been inspected.
+
+
+### 9.7 Tender-offer result linkage confidence correction
+
+KDDI's 2026-06-10 tender-offer result index row (`1258221`) is now `HEURISTIC_REVIEW_REQUIRED`, not `DOCUMENTED_LINK`, because the result PDF body has not yet been independently parsed to confirm its governing resolution reference. The event remains classified as `tender_offer_result`; it is not merged into monthly market-purchase activity.
+
+The linker now keeps period-only matches for `tender_offer_result`, `tender_offer_announcement`, and `tender_offer_or_application` at low confidence/review-required until a direct resolution-ID/date reference is confirmed. The 27 new Event Crosswalk rows therefore comprise 7 exact resolution anchors, 3 documented completion legs, and 17 heuristic/review-required events.
+
+The full 44,096-event local link was rerun after this change. Independent checks again passed: 44,096 unique event IDs preserved, 4,343 candidate master rows, 21 canonical registry rows retained (20 event-linked + one registry-only), 4,322 title-only candidates remain low/review-required, and zero backtest permissions.
