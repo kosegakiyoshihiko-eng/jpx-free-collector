@@ -108,6 +108,12 @@ def link_programs(records, max_age_days=400, registry=None):
                           link_confidence="none", program_link_review_required=True,
                           relation_type=row.get("relation_type") or "disclosure_event")
 
+            if not normalize_company_code(row.get("company_code", "")):
+                result.update(link_method="missing_company_code",
+                              link_confidence="none", program_link_review_required=True)
+                output.append(result)
+                continue
+
             if event_type in NON_PROGRAM_TYPES:
                 result["link_method"] = "excluded_event_type"
                 result["program_link_review_required"] = False
