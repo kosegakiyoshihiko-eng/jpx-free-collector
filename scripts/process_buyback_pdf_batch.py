@@ -9,6 +9,7 @@ import argparse
 import csv
 import hashlib
 import json
+import re
 import shutil
 from collections import Counter
 from datetime import datetime, timezone
@@ -57,6 +58,26 @@ def value_of(item):
     return item.get("value") if isinstance(item, dict) else None
 
 
+def safe_id(value):
+    result = re.sub(r"[^A-Za-z0-9_-]", "_", str(value or ""))
+    if not result:
+        raise ValueError("missing or invalid disclosure ID")
+    return result
+
+
+def resolve_pdf_path(batch_dir, raw_path):
+    candidate = Path(str(raw_path or ""))
+    if not str(raw_path or "").strip() or candidate.is_absolute():
+        raise ValueError("PDF path must be a non-empty relative path")
+    root = Path(batch_dir).resolve()
+    resolved = (root / candidate).resolve()
+    try:
+        resolved.relative_to(root)
+    except ValueError as exc:
+        raise ValueError("PDF path escapes the batch directory") from exc
+    return resolved
+
+
 def admission_state(extracted, classified, text):
     event_type = extracted.get("event_type", "")
     execution = extracted.get("execution_status", "")
@@ -85,6 +106,23 @@ def process_batch(batch_dir, ocr_fn=None):
         raise FileNotFoundError(f"missing downloader result ledger: {results_path}")
     with results_path.open(encoding="utf-8-sig", newline="") as f:
         download_rows = list(csv.DictReader(f))
+    doc_ids = [str(row.get("disclosure_id", "")).strip() for row in download_rows]
+    if any(not value for value in doc_ids) or len(doc_ids) != len(set(doc_ids)):
+        raise ValueError("download result disclosure IDs must be non-empty and unique")
+    safe_names = [safe_id(value) for value in doc_ids]
+    safe_to_original = {}
+    collisions = set()
+    for original, safe in zip(doc_ids, safe_names):
+        previous = safe_to_original.get(safe)
+        if previous is not None and previous != original:
+            collisions.add(safe)
+        else:
+            safe_to_original[safe] = original
+    if collisions:
+        raise ValueError(
+            "disclosure IDs collide after text filename sanitization: "
+            + ", ".join(sorted(collisions))
+        )
     text_dir = batch_dir / "text"
     text_dir.mkdir(parents=True, exist_ok=True)
 
@@ -119,6 +157,7 @@ def process_batch(batch_dir, ocr_fn=None):
 
         pdf_path = batch_dir / str(row.get("pdf_path", ""))
         try:
+            pdf_path = resolve_pdf_path(batch_dir, row.get("pdf_path", ""))
             if not pdf_path.is_file():
                 raise FileNotFoundError(f"PDF path missing: {pdf_path}")
             actual_hash = sha256_file(pdf_path)
@@ -137,7 +176,7 @@ def process_batch(batch_dir, ocr_fn=None):
                     processing_status = "ocr_unavailable"
                     ocr_meta = {"error": f"{type(exc).__name__}: {exc}"}
             if text.strip():
-                text_path = text_dir / f"{doc_id}.txt"
+                text_path = text_dir / f"{safe_id(doc_id)}.txt"
                 text_path.write_text(text, encoding="utf-8")
                 text_hash = hashlib.sha256(text.encode("utf-8")).hexdigest()
                 classified = classify(row.get("title", ""), text)
