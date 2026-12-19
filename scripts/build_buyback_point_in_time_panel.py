@@ -23,7 +23,7 @@ def classify_title(title):
  if "消却" in t:return "cancellation"
  if "取得" in t or "買付" in t:return "other_buyback_related_review"
  return "other_self_share_related"
-def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
+def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2,dense_monthly_csv=None,cutoff_month='2026-11'):
  issuers=defaultdict(lambda:{"names":Counter(),"rows":[],"first":"","last":""})
  events=[];ids=Counter()
  with pathlib.Path(input_csv).open(encoding="utf-8-sig",newline="") as f:
@@ -75,14 +75,62 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
   rec={"company_code":code,"source_company_codes":";".join(sorted(month_source_codes[key])),"market_data_codes":";".join(sorted(month_market_codes[key])),"company_name":current_names.get(code,""),"company_name_asof_timestamp":current_name_asof.get(code,""),"event_month":month,"availability_timestamp":f"{year:04d}-{mon:02d}-{last:02d} 23:59:59","availability_timestamp_source":"derived month-end from third-party index publication_datetime","availability_timestamp_verification_status":"not_independently_verified_against_official_TDnet_history","snapshot_rule":"counts_only_disclosures_published_on_or_before_month_end; company_name_asof_last_disclosed_name"}
   for et in EVENT_TYPES:rec[et+"_monthly"]=month_counts[(code,month)][et];rec[et+"_cumulative"]=running[code][et]
   monthly.append(rec)
+ # Dense monthly panel: one row per issuer-month from first observed candidate
+ # through the last fully completed month. Zero-event months are explicit zeros,
+ # and the current partial month is excluded by the caller's cutoff_month.
+ dense_monthly=[]
+ cutoff_year,cutoff_mon=map(int,cutoff_month.split("-"))
+ cutoff_end=f"{cutoff_year:04d}-{cutoff_mon:02d}-{calendar.monthrange(cutoff_year,cutoff_mon)[1]:02d} 23:59:59"
+ dense_by_code=defaultdict(list)
+ for x in events:
+  if x["publication_datetime"]<=cutoff_end:
+   dense_by_code[x["company_code"]].append(x)
+ for code,rows in sorted(dense_by_code.items()):
+  rows.sort(key=lambda x:(x["publication_datetime"],x["disclosure_id"]))
+  first_month=min(x["event_month"] for x in rows)
+  month_events=defaultdict(list)
+  for x in rows:month_events[x["event_month"]].append(x)
+  running=Counter();current_name="";current_name_asof="";source_codes=set();market_codes=set()
+  for ym in month_range(first_month,cutoff_month):
+   year,mon=map(int,ym.split("-"))
+   for x in month_events.get(ym,[]):
+    running[x["event_type"]]+=1
+    if x["company_name"]:
+     current_name=x["company_name"];current_name_asof=x["publication_datetime"]
+    source_codes.add(x["source_company_code"]);market_codes.add(x["market_data_code"])
+   last=calendar.monthrange(year,mon)[1]
+   month_end_at=f"{year:04d}-{mon:02d}-{last:02d} 23:59:59"
+   rec={
+    "company_code":code,
+    "source_company_codes":";".join(sorted(source_codes)),
+    "market_data_codes":";".join(sorted(market_codes)),
+    "company_name":current_name,
+    "company_name_asof_timestamp":current_name_asof,
+    "snapshot_month":ym,
+    "available_at":month_end_at,
+    "snapshot_cutoff_month":cutoff_month,
+    "month_complete":"true",
+    "has_candidate_disclosure_month":str(bool(month_events.get(ym))).lower(),
+    "candidate_event_count_month":len(month_events.get(ym,[])),
+    "candidate_event_count_cumulative":sum(running.values()),
+    "availability_timestamp_source":"derived month-end from third-party index publication_datetime",
+    "availability_timestamp_verification_status":"not_independently_verified_against_official_TDnet_history",
+    "snapshot_rule":"dense issuer-month panel; zero-event months explicitly retained; events published through month-end only"
+   }
+   for et in EVENT_TYPES:
+    rec[et+"_monthly"]=sum(1 for x in month_events.get(ym,[]) if x["event_type"]==et)
+    rec[et+"_cumulative"]=running[et]
+   dense_monthly.append(rec)
  def write(path,rows):
   path=pathlib.Path(path);path.parent.mkdir(parents=True,exist_ok=True);fields=list(rows[0]) if rows else []
   with path.open("w",encoding="utf-8-sig",newline="") as f:
    w=csv.DictWriter(f,fieldnames=fields)
    if fields:w.writeheader();w.writerows(rows)
  write(cohort_csv,cohort);write(event_csv,events);write(monthly_csv,monthly)
- return {"candidate_issuers":len(cohort),"event_rows":len(events),"issuer_month_rows":len(monthly),"candidate_universe_rows_in":len(events),"unique_disclosure_ids":len(ids),"duplicate_disclosure_ids":sum(ids[x["disclosure_id"]]>1 for x in events),"input_rows_preserved":len(events),"precision_recall_status":"not_estimated_title_metadata_only","actual_execution_amounts_inferred":0,"cohort_is_descriptive_only":True}
+ if dense_monthly_csv:
+  write(dense_monthly_csv,dense_monthly)
+ return {"candidate_issuers":len(cohort),"event_rows":len(events),"issuer_month_rows":len(monthly),"dense_issuer_month_rows":len(dense_monthly),"dense_monthly_cutoff":cutoff_month if dense_monthly_csv else None,"candidate_universe_rows_in":len(events),"unique_disclosure_ids":len(ids),"duplicate_disclosure_ids":sum(ids[x["disclosure_id"]]>1 for x in events),"input_rows_preserved":len(events),"precision_recall_status":"not_estimated_title_metadata_only","actual_execution_amounts_inferred":0,"cohort_is_descriptive_only":True}
 if __name__=="__main__":
- p=argparse.ArgumentParser();p.add_argument("--input",required=True);p.add_argument("--cohort",required=True);p.add_argument("--events",required=True);p.add_argument("--monthly",required=True);p.add_argument("--min-status",type=int,default=2,help="Deprecated compatibility argument");a=p.parse_args()
+ p=argparse.ArgumentParser();p.add_argument("--input",required=True);p.add_argument("--cohort",required=True);p.add_argument("--events",required=True);p.add_argument("--monthly",required=True);p.add_argument("--monthly-dense",default=None,help="Optional balanced issuer-month panel with explicit zero-event months");p.add_argument("--cutoff-month",default="2026-11",help="Last fully completed month for the dense monthly panel");p.add_argument("--min-status",type=int,default=2,help="Deprecated compatibility argument");a=p.parse_args()
  import json
- print(json.dumps(build_panels(a.input,a.cohort,a.events,a.monthly,a.min_status),ensure_ascii=False))
+ print(json.dumps(build_panels(a.input,a.cohort,a.events,a.monthly,a.min_status,a.monthly_dense,a.cutoff_month),ensure_ascii=False))
