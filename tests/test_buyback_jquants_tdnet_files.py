@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import json
 import tempfile
+from datetime import date
 from pathlib import Path
 from urllib.error import HTTPError
 
@@ -78,8 +79,18 @@ with tempfile.TemporaryDirectory() as td:
         source, output, 0, 4, api_key="fixture-secret",
         authorization_confirmed=True, authorization_reference="fixture-plan",
         max_retries=2, delay_seconds=0, api_fn=fake_api,
-        download_fn=fake_download, sleep_fn=lambda _: None)
+        download_fn=fake_download, sleep_fn=lambda _: None, as_of_date=date(2026, 12, 20))
     assert result["source_method"] == "JQUANTS_V2_TD_FILES"
+    assert result["schema_version"] == "1.2"
+    assert result["source_retention_years"] == 5
+    assert result["oldest_disclosure_date"] == "2026-04-01"
+    assert result["estimated_earliest_retention_expiry_date"] == "2031-04-01"
+    assert result["retention_priority"] == "NORMAL"
+    urgent_retention = mod.retention_window_metadata(
+        [{"disc_date":"2022-04-01"}], as_of_date=date(2026, 12, 20))
+    assert urgent_retention["estimated_earliest_retention_expiry_date"] == "2027-04-01"
+    assert urgent_retention["estimated_days_until_earliest_expiry_at_run"] == 102
+    assert urgent_retention["retention_priority"] == "URGENT_WITHIN_180_DAYS"
     assert result["status_counts"] == {
         "downloaded":1, "OFFICIAL_DELETE_SKIP":1,
         "FILES_NULL_REVIEW_REQUIRED":1, "NOT_BUYBACK_TITLE_SKIP":1
@@ -144,6 +155,18 @@ with tempfile.TemporaryDirectory() as td:
     else:
         raise AssertionError("tampered ledger must fail closed")
 
+# Official DiscDate must agree with the date encoded in DiscNo.
+bad_date = root / "bad-disc-date.csv"
+bad_rows = [dict(x) for x in rows]
+bad_rows[0]["disc_date"] = "2026-04-02"
+write_candidates(bad_date, bad_rows)
+try:
+    mod.load_candidate_rows(bad_date)
+except ValueError as exc:
+    assert "DiscDate does not match official DiscNo date" in str(exc)
+else:
+    raise AssertionError("mismatched DiscDate/DiscNo must fail closed")
+
 # URL/redirect boundary tests: only HTTPS public-looking hosts, no credentials/local IPs.
 for bad in ("http://files.example/a.pdf", "https://user:pass@files.example/a.pdf",
             "https://127.0.0.1/a.pdf", "https://localhost/a.pdf"):
@@ -162,4 +185,4 @@ except ValueError:
 else:
     raise AssertionError("unverified redirect must fail closed")
 
-print("PASS: official DiscNo requirement, J-Quants /td/files, delete/null distinction, PDF hash, snapshot-bound resume, tamper detection, secret redaction and redirect rejection")
+print("PASS: official DiscNo requirement, J-Quants /td/files, delete/null distinction, PDF hash, snapshot-bound resume, tamper detection, secret redaction, five-year expiry warning and redirect rejection")
