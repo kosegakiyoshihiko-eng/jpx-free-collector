@@ -133,7 +133,7 @@ with tempfile.TemporaryDirectory() as td:
         download_fn=counted_download, sleep_fn=lambda _: None,
         authorization_confirmed=True, authorization_reference="fixture-only")
     assert repaired["status_counts"] == {"downloaded": 1, "cached": 1}
-    assert len(calls) == before_repair + 1
+    assert len(calls) == before_repair + 2  # Yanoshin wrapper fails, direct TDnet URL succeeds
     with (resume_out/"results.csv").open(encoding="utf-8-sig", newline="") as f:
         repaired_rows = list(csv.DictReader(f))
     repaired_row = next(row for row in repaired_rows if row["disclosure_id"] == "1001")
