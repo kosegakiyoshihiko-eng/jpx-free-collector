@@ -13,6 +13,8 @@ on:
     paths:
       - "scripts/build_buyback_pit_universe.py"
       - "tests/test_buyback_pit_universe.py"
+      - "scripts/audit_buyback_program_event_integrity.py"
+      - "tests/test_buyback_program_event_integrity.py"
       - ".github/workflows/test-buyback-pit-universe.yml"
 
 permissions:
