@@ -8,6 +8,8 @@ on:
       - "scripts/extract_buyback_events.py"
       - "scripts/parse_buyback_fields.py"
       - "tests/test_buyback_pdf_batch_processing.py"
+      - "scripts/validate_buyback_holdout.py"
+      - "tests/test_buyback_holdout_rights_gate.py"
       - ".github/workflows/test-buyback-pdf-batch-processing.yml"
   push:
     branches:
@@ -29,6 +31,8 @@ jobs:
       - name: Install PDF text extraction dependency
         run: python -m pip install --disable-pip-version-check pymupdf
       - name: Compile
-        run: python -m py_compile scripts/process_buyback_pdf_batch.py tests/test_buyback_pdf_batch_processing.py
+        run: python -m py_compile scripts/process_buyback_pdf_batch.py tests/test_buyback_pdf_batch_processing.py scripts/validate_buyback_holdout.py tests/test_buyback_holdout_rights_gate.py
+      - name: Verify holdout PDF retrieval rights gate fails closed
+        run: python tests/test_buyback_holdout_rights_gate.py
       - name: Run deterministic PDF processing tests
         run: python tests/test_buyback_pdf_batch_processing.py
