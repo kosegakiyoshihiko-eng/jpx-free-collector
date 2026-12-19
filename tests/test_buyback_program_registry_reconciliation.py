@@ -20,7 +20,7 @@ by_key = {p["source_economic_key"]: p for p in groups}
 tm = by_key["87660|2026-03-23"]
 assert tm["source_registry_rows"] == 2
 assert tm["company_code_normalized"] == "87660"
-assert "actual_asof" in tm["source_variant_fields"]
+assert "actual_asof" not in tm["source_variant_fields"]
 assert "status" in tm["source_variant_fields"]
 assert tm["actual_asof"] != "" and tm["status"] == ""
 
