@@ -20,6 +20,33 @@ These are existing source artifacts. Do not recreate or overwrite them.
 - Two partial GitHub registries contain 21 source rows representing 14 economic program keys. Seven source IDs are aliases; this partial audit does not replace the 21-row Drive master. Seven master programs have no row in those two partial registries.
 - The current master marks all 21 programs `pitr_ready=false`, `price_join_ready=false`, and `backtest_allowed=false`.
 
+## 2026-12-19 independent revalidation and fixes
+
+The original Drive CSVs were re-read and checked without overwriting them:
+- canonical program master: 21 rows, 21 unique canonical program IDs;
+- monthly execution ledger: 11 rows, 11 unique source disclosure IDs;
+- disclosure event ledger: 31 rows, 31 unique disclosure IDs;
+- coverage matrix: 21 rows, 21 unique program IDs.
+
+The 11 monthly rows use source-specific IDs such as `BBP-TM-20260323-8766`, while the Drive master stores canonical IDs such as `BBP-TM-20260323`. A strict primary-ID-only join incorrectly marked these rows as missing programs. The integrity auditor now resolves only explicit `detail_registry_program_id` aliases or the shared `canonical_key`/`canonical_program_key`, preserves the source ID, and emits the resolved canonical ID. A regression test covers both alias and canonical-key resolution.
+
+Revalidation against the original 11 rows:
+- all 11 resolve to the two canonical programs already represented in the master;
+- all 11 source disclosure IDs are absent from the 31-row event sample, so their source-event link remains `SOURCE_EVENT_NOT_IN_31_ROW_SAMPLE`; this is a sample-coverage gap, not a reason to fabricate event links;
+- 2 monthly rows retain source-reconciliation flags;
+- all 21 master programs remain `pitr_ready=false`, `price_join_ready=false`, and `backtest_allowed=false`.
+
+CI evidence:
+- PIT-universe plus canonical alias/monthly integration regression: GitHub Actions run `50491650310` PASS.
+- PDF batch downloader, extraction/OCR, event admission, program-event and PIT regression suite: run `50491904398` PASS.
+- PDF processing fixture: run `50491904403` PASS. The fixture was corrected to embed Japanese glyphs with PyMuPDF's built-in `japan` font; default Helvetica had replaced Japanese characters with dots and caused a false test failure.
+
+Existing 50-document holdout evidence was reused, not recollected:
+- Run `50369131727` retrieved 50 PDFs from 50 issuers with zero failed downloads and one OCR-assisted document.
+- Four source-ground-truth test groups (10 + 10 + 10 + 20 documents) passed, including planned-versus-actual separation, ToSTNeT, issuer tender offers, corrections, and shareholder-side tender-offer exclusion.
+- This is a 50-document parser regression sample, not proof that all 28,912 candidates have been processed or that all possible PDF layouts are covered.
+- The old artifact's `summary.json` still labels parser results `FETCH_PASS_PARSER_UNVALIDATED`; the later 50-document manual audit passes are recorded in the Actions logs. This artifact-summary inconsistency remains a documentation defect to correct in a future validation run.
+
 ## Entity model
 
 ### Company
