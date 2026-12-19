@@ -52,15 +52,15 @@ on:
         default: ""
         type: string
       artifact_storage_status:
-        description: Separate confirmation that candidate metadata, PDFs and derived text may be stored in GitHub Actions artifacts
+        description: Confirm only if this is a private, owner-controlled repository and only the J-Quants subscriber can view candidate metadata, PDFs, extracted text and Actions artifacts
         required: true
         default: "not_confirmed"
         type: choice
         options:
           - not_confirmed
-          - confirmed
+          - owner_only_confirmed
       artifact_storage_reference:
-        description: Separate written permission/license reference covering GitHub-hosted artifact storage and transfer
+        description: Access-control attestation/reference (private repo, no collaborators or other viewers, Actions artifact access restricted to subscriber)
         required: false
         default: ""
         type: string
@@ -90,13 +90,24 @@ jobs:
             echo "BLOCKED: JPX bulk retrieval requires written permission or a valid license reference."
             exit 1
           fi
-      - name: Enforce separate GitHub artifact storage and transfer rights gate
+      - name: Enforce private owner-only GitHub storage gate
         env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
           ARTIFACT_STORAGE_STATUS: ${{ inputs.artifact_storage_status }}
           ARTIFACT_STORAGE_REFERENCE: ${{ inputs.artifact_storage_reference }}
         run: |
-          if [ "$ARTIFACT_STORAGE_STATUS" != "confirmed" ] || [ -z "$ARTIFACT_STORAGE_REFERENCE" ]; then
-            echo "BLOCKED: GitHub Actions artifact storage/transfer requires separate written permission or license coverage."
+          if [ "$ARTIFACT_STORAGE_STATUS" != "owner_only_confirmed" ] || [ -z "$ARTIFACT_STORAGE_REFERENCE" ]; then
+            echo "BLOCKED: confirm private owner-only storage and provide an access-control reference."
+            exit 1
+          fi
+          REPO_PRIVATE="$(gh api "repos/$REPOSITORY" --jq '.private')"
+          if [ "$REPO_PRIVATE" != "true" ]; then
+            echo "BLOCKED: repository must be private before storing licensed data."
+            exit 1
+          fi
+          if [ "$GITHUB_ACTOR" != "$GITHUB_REPOSITORY_OWNER" ]; then
+            echo "BLOCKED: only the repository owner may start a licensed-data workflow."
             exit 1
           fi
       - name: Download the completed metadata artifact
