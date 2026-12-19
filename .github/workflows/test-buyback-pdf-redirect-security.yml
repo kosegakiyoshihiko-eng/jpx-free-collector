@@ -1,0 +1,32 @@
+name: Buyback PDF downloader redirect security tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/download_buyback_candidate_pdfs.py"
+      - "tests/test_buyback_pdf_redirect_security.py"
+      - ".github/workflows/test-buyback-pdf-redirect-security.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/download_buyback_candidate_pdfs.py"
+      - "tests/test_buyback_pdf_redirect_security.py"
+      - ".github/workflows/test-buyback-pdf-redirect-security.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  redirect-security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/download_buyback_candidate_pdfs.py tests/test_buyback_pdf_redirect_security.py
+      - name: Run redirect security tests
+        run: python tests/test_buyback_pdf_redirect_security.py
