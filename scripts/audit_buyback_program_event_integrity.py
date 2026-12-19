@@ -216,9 +216,15 @@ def audit(master_rows, event_rows, monthly_rows):
         "unique_program_ids": len(master_by_id),
         "disclosure_event_rows": len(event_rows),
         "unique_disclosure_ids": len(event_ids),
+        # Keep declared links separate from links that passed master/code/date QA.
         "linked_event_rows": sum(bool((r.get("canonical_program_id") or "").strip()) for r in event_rows),
+        "validated_linked_event_rows": sum(r["link_audit_status"] == "LINKED_VALIDATED" for r in link_audit),
         "unlinked_event_rows": sum(not bool((r.get("canonical_program_id") or "").strip()) for r in event_rows),
-        "linked_unique_programs": len({(r.get("canonical_program_id") or "").strip() for r in event_rows if (r.get("canonical_program_id") or "").strip()}),
+        "linked_unique_programs": len({r["canonical_program_id"] for r in link_audit
+                                       if r["link_audit_status"] == "LINKED_VALIDATED"}),
+        "declared_linked_unique_programs": len({(r.get("canonical_program_id") or "").strip()
+                                                for r in event_rows
+                                                if (r.get("canonical_program_id") or "").strip()}),
         "link_audit_status_counts": dict(link_counts),
         "unlinked_reason_counts": dict(unlinked_reasons),
         "monthly_rows": len(monthly_rows),
