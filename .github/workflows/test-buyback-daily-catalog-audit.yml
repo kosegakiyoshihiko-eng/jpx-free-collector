@@ -1,0 +1,32 @@
+name: Buyback local daily-catalog audit regression
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_buyback_daily_catalog.py"
+      - "tests/test_buyback_daily_catalog_audit.py"
+      - ".github/workflows/test-buyback-daily-catalog-audit.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_buyback_daily_catalog.py"
+      - "tests/test_buyback_daily_catalog_audit.py"
+      - ".github/workflows/test-buyback-daily-catalog-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  read-only-catalog-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile local catalog audit
+        run: python -m py_compile scripts/audit_buyback_daily_catalog.py tests/test_buyback_daily_catalog_audit.py
+      - name: Run synthetic read-only coverage and identifier-alias tests
+        run: python tests/test_buyback_daily_catalog_audit.py
