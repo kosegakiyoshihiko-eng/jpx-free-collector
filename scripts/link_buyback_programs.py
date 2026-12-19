@@ -118,7 +118,11 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "period":
-                provisional = "provisional_metadata_link_only" in str(match_value.get("source_level", ""))
+                source_level = str(match_value.get("source_level", ""))
+                provisional = any(marker in source_level for marker in (
+                    "provisional_metadata_link_only", "actual_totals_unverified",
+                    "monthly_actuals_unverified"
+                ))
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
                               link_confidence="low" if provisional else "high",
                               program_link_review_required=provisional,
