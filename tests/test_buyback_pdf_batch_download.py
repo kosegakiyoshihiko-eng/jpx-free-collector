@@ -45,9 +45,17 @@ with tempfile.TemporaryDirectory() as td:
     ]
 
     out = root / "batch"
+    try:
+        mod.process_batch(source, out, 0, 1, delay_seconds=0)
+    except PermissionError:
+        pass
+    else:
+        raise AssertionError("bulk download must fail closed without authorization")
+
     result = mod.process_batch(
         source, out, 0, 4, delay_seconds=0, max_retries=2,
-        timeout=3, download_fn=fake_download, sleep_fn=lambda _: None)
+        timeout=3, download_fn=fake_download, sleep_fn=lambda _: None,
+        authorization_confirmed=True, authorization_reference="fixture-only")
     assert result["processed_rows"] == 4
     assert result["status_counts"] == {
         "downloaded": 2, "invalid_url": 1, "failed": 1
@@ -62,11 +70,12 @@ with tempfile.TemporaryDirectory() as td:
         source, out, 0, 1, delay_seconds=0, max_retries=1,
         timeout=3,
         download_fn=lambda *_: (_ for _ in ()).throw(AssertionError("unexpected download")),
-        sleep_fn=lambda _: None)
+        sleep_fn=lambda _: None, authorization_confirmed=True,
+        authorization_reference="fixture-only")
     assert cached["status_counts"] == {"cached": 1}
 
     try:
-        mod.process_batch(source, out, 0, 5, delay_seconds=0)
+        mod.process_batch(source, out, 0, 5, delay_seconds=0, authorization_confirmed=True, authorization_reference="fixture-only")
     except ValueError as exc:
         assert "invalid half-open range" in str(exc)
     else:
