@@ -40,8 +40,6 @@ with tempfile.TemporaryDirectory() as td:
     assert result["eligible_companies_asof_cutoff_month_end"]==2
     assert result["event_rows"]==14
     assert result["event_ids_unique"] is True
-    assert {r["id"] for r in events if r["id"] in {"e1","f1","g1","h1"}} == {"e1","f1","g1","h1"}
-    assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"e1","f1","g1","h1"})
 
     with el.open(encoding="utf-8-sig",newline="") as f:
         eligibility=list(csv.DictReader(f))
@@ -54,6 +52,8 @@ with tempfile.TemporaryDirectory() as td:
 
     with ev.open(encoding="utf-8-sig",newline="") as f:
         events=list(csv.DictReader(f))
+    assert {r["id"] for r in events if r["id"] in {"e1","f1","g1","h1"}} == {"e1","f1","g1","h1"}
+    assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"e1","f1","g1","h1"})
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
