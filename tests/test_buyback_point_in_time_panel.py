@@ -13,7 +13,7 @@ with tempfile.TemporaryDirectory() as td:
  ["5","2022-01-01 10:00:00","56780","Issuer B","自己株式取得に係る事項の決定に関するお知らせ","u5"],
  ["6","2022-02-01 10:00:00","56780","Issuer B","自己株式の取得状況に関するお知らせ","u6"],
  ["7","2022-01-01 10:00:00","90120","Issuer C","Ｅ種優先株式（自己株式）に係る金銭対価の取得条項の行使による取得完了","u7"],
- ["8","2022-01-01 10:00:00","34560","Issuer D","決算短信","u8"],
+ ["8","2022-01-01 10:00:00","34560","Issuer D","候補母集団に含まれるがローカル分類語にない開示","u8"],
  ["9","2022-01-02 10:00:00","90720","ニッコンＨＤ","自己株取得に係る事項の決定に関するお知らせ","u9"],
  ["10","2022-01-02 10:00:00","93630","大運","自己株取得に係る事項の決定に関するお知らせ","u10"],
  ["11","2022-01-02 10:00:00","37600","ケイブ","自己株取得に係る事項の決定に関するお知らせ","u11"],
@@ -24,9 +24,11 @@ with tempfile.TemporaryDirectory() as td:
  with co.open(encoding="utf-8-sig",newline="") as f:c=list(csv.DictReader(f))
  with ev.open(encoding="utf-8-sig",newline="") as f:e=list(csv.DictReader(f))
  with mo.open(encoding="utf-8-sig",newline="") as f:months=list(csv.DictReader(f))
- assert result["event_rows"]==12 and result["input_rows_preserved"]==12 and result["unique_disclosure_ids"]==12
- assert {x["disclosure_id"] for x in e}=={x[0] for x in rows if x[0]!="8"}
- assert {x["company_code"] for x in c}=={"1234","5678","9012","9072","9363","3760","7213"}
+ assert result["event_rows"]==13 and result["input_rows_preserved"]==13 and result["unique_disclosure_ids"]==13
+ assert result["candidate_universe_rows_in"]==13
+ assert {x["disclosure_id"] for x in e}=={x[0] for x in rows}
+ assert next(x for x in e if x["disclosure_id"]=="8")["event_type"]=="other_self_share_related"
+ assert {x["company_code"] for x in c}=={"1234","5678","9012","3456","9072","9363","3760","7213"}
  assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
  jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
  feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
@@ -35,4 +37,4 @@ with tempfile.TemporaryDirectory() as td:
  assert jan["availability_timestamp"]=="2022-01-31 23:59:59"
  assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
  assert result["actual_execution_amounts_inferred"]==0
-print("PASS: lossless candidate retention, four omitted-title cases, no future-based cohort selection, month-end snapshots")
+print("PASS: every upstream candidate ID retained without title re-filtering, four alternate-title cases, no future-based cohort selection, month-end snapshots")
