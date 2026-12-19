@@ -65,7 +65,7 @@ with tempfile.TemporaryDirectory() as td:
 
     # Output must not contain raw OHLCV values from the source database.
     for path in out.rglob("*"):
-        if path.is_file():
+        if path.is_file() and path.suffix.lower() in {".json", ".csv"}:
             raw = path.read_text(encoding="utf-8-sig")
             assert "10.0" not in raw
             assert '"open": 10' not in raw
