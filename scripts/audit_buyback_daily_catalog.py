@@ -170,8 +170,15 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
                 sql = f"""
                     SELECT CAST({c} AS TEXT) AS stored_code,
                            COUNT(*) AS row_count,
-                           COUNT(DISTINCT CAST({d} AS TEXT)) AS distinct_dates,
-                           COUNT(DISTINCT CAST({c} AS TEXT) || '|' || CAST({d} AS TEXT)) AS distinct_code_date_pairs,
+                           COUNT(DISTINCT CASE
+                               WHEN {d} IS NOT NULL AND TRIM(CAST({d} AS TEXT)) <> ''
+                               THEN CAST({d} AS TEXT) END) AS distinct_dates,
+                           COUNT(DISTINCT CASE
+                               WHEN {d} IS NOT NULL AND TRIM(CAST({d} AS TEXT)) <> ''
+                               THEN CAST({c} AS TEXT) || '|' || CAST({d} AS TEXT) END) AS distinct_code_date_pairs,
+                           SUM(CASE
+                               WHEN {d} IS NULL OR TRIM(CAST({d} AS TEXT)) = ''
+                               THEN 1 ELSE 0 END) AS null_or_blank_date_rows,
                            MIN(CAST({d} AS TEXT)) AS first_date,
                            MAX(CAST({d} AS TEXT)) AS last_date
                     FROM {t}
@@ -187,9 +194,10 @@ def inspect_database(db_path, candidate_codes, output_dir, max_tables=5000, alia
                         "row_count": row[1],
                         "distinct_dates": row[2],
                         "distinct_code_date_pairs": row[3],
-                        "duplicate_rows_same_code_date": row[1] - row[3],
-                        "first_date": row[4],
-                        "last_date": row[5]
+                        "null_or_blank_date_rows": row[4] or 0,
+                        "duplicate_rows_same_code_date": row[1] - (row[4] or 0) - row[3],
+                        "first_date": row[5],
+                        "last_date": row[6]
                     }
             matched_codes = defaultdict(list)
             ambiguous = []
