@@ -188,11 +188,11 @@ import csv as _csv
 with open("data/verified_buyback_program_registry_yoshicon_ia.csv", encoding="utf-8", newline="") as _f:
     _registry_rows=list(_csv.DictReader(_f))
 _ia=next(r for r in _registry_rows if r["company_code"]=="7509")
-assert "actual_totals_unverified" in _ia["source_level"]
+assert "actual_amount_unverified" in _ia["source_level"]
 assert _ia["limit_shares"]=="20000" and _ia["limit_amount_yen"]=="80000000"
 assert _ia["period_start"]=="2022-05-16" and _ia["period_end"]=="2022-09-30"
-assert _ia["actual_shares"]=="" and _ia["actual_amount_yen"]==""
+assert _ia["actual_shares"]=="19400" and _ia["actual_amount_yen"]==""
 print("PASS: IA registry preserves verified terms and leaves actual totals blank")
 
-assert _ia["actual_asof"]==""
-print("PASS: no actual-as-of date is asserted when actual cumulative amounts remain unknown")
+assert _ia["actual_asof"]=="2022-09-30"
+print("PASS: independently verified share-count date is retained while amount remains unknown")
