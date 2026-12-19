@@ -2,6 +2,10 @@ import pathlib, subprocess, tempfile, re, unicodedata
 import fitz
 
 def ocr_pdf(pdf_path, dpi=300, languages="jpn+eng"):
+    version_proc = subprocess.run(
+        ["tesseract", "--version"], capture_output=True, text=True, check=True
+    )
+    tesseract_version = (version_proc.stdout or version_proc.stderr).splitlines()[0].strip()
     doc=fitz.open(pdf_path)
     pages=[]
     with tempfile.TemporaryDirectory() as tmp:
@@ -20,7 +24,8 @@ def ocr_pdf(pdf_path, dpi=300, languages="jpn+eng"):
             pages.append({"page":i+1,"psm6":variants[0],"psm11":variants[1],
                           "text":variants[0]+"\n[OCR_PSM11]\n"+variants[1]})
     return {"pages":pages,"text":"\n\n".join(p["text"] for p in pages),
-            "engine":"tesseract","languages":languages,"dpi":dpi,"psm":[6,11]}
+            "engine":"tesseract","tesseract_version":tesseract_version,
+            "languages":languages,"dpi":dpi,"psm":[6,11]}
 
 def norm(s):
     s=unicodedata.normalize("NFKC",s or "")
