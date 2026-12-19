@@ -89,7 +89,7 @@ jobs:
           matrix = [{"start": i, "end": min(i + batch, end)} for i in range(start, end, batch)]
           print("candidate_count=" + str(count))
           print("matrix=" + json.dumps(matrix, separators=(",", ":")))
-          print("Planned batches:", len(matrix))
+          print("batch_count=" + str(len(matrix)))
           PY
       - name: Preserve candidate CSV for worker jobs
         uses: actions/upload-artifact@v4
