@@ -51,6 +51,10 @@ def extract_event(title,text):
     if not text.strip():
         out.update(event_type="unreadable_pdf",execution_status="ocr_required")
         return out
+    # Contractual redemption of preferred shares is not a common-share buyback event.
+    if re.search(r"[A-ZＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ]種優先株式", title) and ("取得条項" in title or "金銭対価" in title):
+        out.update(event_type="preferred_share_redemption",execution_status="excluded_from_common_share_buyback_alpha",review_required=False)
+        return out
     # Corrections amend prior disclosures; they are not a new buyback execution event.
     if "訂正" in title or (re.search(r"^[（(]?変更[）)]?|変更に関するお知らせ", title) and "自己株式" in title):
         out.update(event_type="correction_disclosure" if "訂正" in title else "change_disclosure",execution_status="not_assessable_correction",review_required=True)
