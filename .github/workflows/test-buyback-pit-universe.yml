@@ -5,6 +5,8 @@ on:
     paths:
       - "scripts/build_buyback_pit_universe.py"
       - "tests/test_buyback_pit_universe.py"
+      - "scripts/audit_buyback_program_event_integrity.py"
+      - "tests/test_buyback_program_event_integrity.py"
       - ".github/workflows/test-buyback-pit-universe.yml"
   push:
     branches: ["audit/**"]
@@ -25,5 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python -m py_compile scripts/build_buyback_pit_universe.py tests/test_buyback_pit_universe.py
+      - run: python -m py_compile scripts/build_buyback_pit_universe.py tests/test_buyback_pit_universe.py scripts/audit_buyback_program_event_integrity.py tests/test_buyback_program_event_integrity.py
       - run: python tests/test_buyback_pit_universe.py
+      - name: Run canonical program ID alias and monthly integration regressions
+        run: python tests/test_buyback_program_event_integrity.py
