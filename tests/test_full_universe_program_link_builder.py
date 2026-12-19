@@ -69,7 +69,7 @@ with tempfile.TemporaryDirectory() as td:
  candidate=[r for r in programs if r["canonical_registry_match"]=="false"]
  assert len(candidate)==1 and candidate[0]["source_level"]=="title_metadata_candidate_only"
  assert pby["P-NO-EVENT"]["resolution_link_method"]=="canonical_registry_only_no_candidate_event"
- assert pby["P-NO-EVENT"]["program_link_review_required"] is True
+ assert pby["P-NO-EVENT"]["program_link_review_required"]=="True"
  assert all(r["backtest_allowed"]=="false" for r in programs)
 
  # Duplicate event IDs fail closed before any output is accepted.
