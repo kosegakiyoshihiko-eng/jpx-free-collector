@@ -5,6 +5,8 @@ on:
     paths:
       - "scripts/download_buyback_candidate_pdfs.py"
       - "tests/test_buyback_pdf_batch_download.py"
+      - "scripts/download_buyback_jquants_tdnet_files.py"
+      - "tests/test_buyback_jquants_tdnet_files.py"
       - "scripts/process_buyback_pdf_batch.py"
       - "scripts/classify_buyback_disclosures.py"
       - "scripts/extract_buyback_events.py"
@@ -34,10 +36,13 @@ jobs:
       - name: Compile
         run: |
           python -m py_compile scripts/download_buyback_candidate_pdfs.py tests/test_buyback_pdf_batch_download.py
+          python -m py_compile scripts/download_buyback_jquants_tdnet_files.py tests/test_buyback_jquants_tdnet_files.py
           python -m py_compile scripts/process_buyback_pdf_batch.py tests/test_buyback_pdf_batch_processing.py
           python -m py_compile scripts/audit_buyback_program_event_integrity.py tests/test_buyback_program_event_integrity.py
       - name: Deterministic downloader tests
         run: python tests/test_buyback_pdf_batch_download.py
+      - name: Official J-Quants TDnet files API tests
+        run: python tests/test_buyback_jquants_tdnet_files.py
       - name: PDF extraction, OCR fallback and event admission tests
         run: python tests/test_buyback_pdf_batch_processing.py
       - name: Company-program-event and PIT integrity tests
