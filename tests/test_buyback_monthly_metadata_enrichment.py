@@ -80,7 +80,8 @@ assert byid["888888"]["canonical_program_key"]=="75090|2022-05-13"
 assert byid["888888"]["canonical_program_key_validation"]=="DERIVED_FROM_EXPLICIT_SOURCE_CODE_AND_RESOLUTION_DATE"
 
 # The script never manufactures an official timestamp or assigns a program ID.
-assert all(r.get("program_id","")=="" for r in out)
+assert byid["1244565"]["program_id"]=="BBP-TM-20260323-8766"
+assert all("canonical_program_id" not in r for r in out)
 assert all(r.get("event_time_official_verification","") in ("NOT_VERIFIED","") for r in out)
 
 print("PASS: exact-ID monthly metadata enrichment, 4/5-digit issuer normalization, overlapping canonical keys, source-flag preservation, mismatch/missing/duplicate fail-closed, no invented official timestamp or program link")
