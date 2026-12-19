@@ -3,7 +3,7 @@
 
 Live-probe execution is opt-in via the established CI commit-message gate.
 
-This is a public third-party index probe, not an official TDnet API. It outputs
+This is a public third-party index probe, not an official TDnet API. Live probe rerun with source-index diagnostics. It outputs
 only the 11 matched metadata rows, preserves source flags, and never downloads
 PDFs or writes raw 300/1000-row API responses to disk.
 """
