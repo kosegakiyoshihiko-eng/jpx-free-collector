@@ -91,7 +91,11 @@ The official J-Quants TDnet add-on exposes the authoritative TDnet publication d
 - The J-Quants API does **not** provide the timestamp at which J-Quants itself made each record available. Official TDnet publication time and downstream vendor availability time must remain separate fields.
 - Same-DiscNo revisions/deletions overwrite the current index row with `DiscStatus=revision/delete`; older pre-revision values and full revision history are not provided. New disclosure documents generally receive a new DiscNo.
 
-This is the preferred way to validate the Yanoshin third-party `publication_datetime` used by the current PIT build. It is stronger than comparing two Yanoshin runs. The five-year rolling window currently includes the project start (2022-04); that oldest portion will begin aging out around April 2027. If the account already has the TDnet add-on, the official bulk index should be acquired and archived locally before that window expires. No API key was requested or stored, no connection was attempted, and no plan was changed.
+This is the preferred way to validate the Yanoshin third-party `publication_datetime` used by the current PIT build. It is stronger than comparing two Yanoshin runs. The five-year rolling window currently includes the project start (2022-04); that oldest portion will begin aging out around April 2027. If the account already has the TDnet add-on, the official bulk index should be acquired and archived locally before that window expires.
+
+Current official J-Quants pricing (checked 2026-12-20): the TDnet/Company Disclosure add-on is **¥11,000/month including tax**, requires a paid Light-or-higher base plan, and is not available on Free. Light base is ¥1,650/month, so a new Light+TDnet combination would be ¥12,650/month. User's current plan/add-on status is unknown. Do not purchase or upgrade under this project; use only if already subscribed or after explicit approval. This is separate from the older standalone JPX TDnet API service, whose 2023 guide lists a ¥70,000/month base fee plus document-count charges.
+
+No API key was requested or stored, no connection was attempted, and no plan was changed.
 
 A local-only comparator was added:
 - `scripts/audit_tdnet_official_index.py`
