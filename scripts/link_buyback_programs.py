@@ -146,6 +146,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
+                    "actual_amount_unverified", "actual_shares_unverified",
                     "monthly_actuals_unverified"
                 ))
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_resolution_anchor",
@@ -164,6 +165,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
+                    "actual_amount_unverified", "actual_shares_unverified",
                     "monthly_actuals_unverified"
                 ))
                 result.update(program_id=match_value["program_id"],
@@ -179,6 +181,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 source_level = str(match_value.get("source_level", ""))
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
+                    "actual_amount_unverified", "actual_shares_unverified",
                     "monthly_actuals_unverified"
                 ))
                 result.update(program_id=match_value["program_id"], link_method="verified_registry_period_match",
