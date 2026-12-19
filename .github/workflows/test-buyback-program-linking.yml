@@ -1,0 +1,32 @@
+name: Buyback program-linking regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/link_buyback_programs.py"
+      - "tests/test_buyback_program_linking.py"
+      - ".github/workflows/test-buyback-program-linking.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/link_buyback_programs.py"
+      - "tests/test_buyback_program_linking.py"
+      - ".github/workflows/test-buyback-program-linking.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  program-linking:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile program linker
+        run: python -m py_compile scripts/link_buyback_programs.py
+      - name: Test program linkage and ambiguity handling
+        run: python tests/test_buyback_program_linking.py
