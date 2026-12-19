@@ -248,3 +248,6 @@ The full 44,096-event local link was rerun after this change. Independent checks
 The 11 monthly-source disclosure IDs have now been added to the Event Crosswalk and mapped to the canonical program IDs in Program Anchors. The Event Crosswalk now contains 69 unique legacy IDs: 67 candidate-index matches, one non-candidate disclosure, and one known index-gap/official-PDF-only case. All 11/11 Monthly Sources IDs are now represented in the crosswalk.
 
 Two Monthly Sources rows retain `source_reconciliation_required=true`. Program membership is recorded separately from actual-amount reconciliation; this crosswalk update does not close the two amount/source discrepancies and does not authorize those rows for backtesting.
+
+
+Monthly-source crosswalk rows preserve missingness: publication datetime/title are copied only when present in the source ledger. Reporting period or actual-as-of dates are not substituted for disclosure publication timestamps. The two amount/source reconciliation flags remain open.
