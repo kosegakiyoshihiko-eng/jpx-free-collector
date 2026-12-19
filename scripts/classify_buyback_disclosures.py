@@ -7,6 +7,8 @@ def classify(title, text):
     t=norm(title+' '+text)
     if not text or not text.strip():
         return {'event_type':'image_or_unreadable_pdf','actual_execution_evidence':'not_assessable','reason':'テキスト抽出不能。OCRまたは別抽出方式が必要'}
+    if re.search(r"[A-ZＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ]種優先株式", title) and ("取得条項" in title or "金銭対価" in title):
+        return {'event_type':'preferred_share_redemption','actual_execution_evidence':'not_common_share_buyback','reason':'優先株式の取得条項に基づく取得。普通株式の任意自社株買い・市場買付アルファから分離する'}
     if '訂正' in title or '訂正' in t[:250]:
         return {'event_type':'correction_disclosure','actual_execution_evidence':'not_assessable','reason':'訂正開示。訂正対象の原資料と対で扱う'}
     if re.search(r"^[（(]?変更[）)]?|変更に関するお知らせ", title) and "自己株式" in t:
