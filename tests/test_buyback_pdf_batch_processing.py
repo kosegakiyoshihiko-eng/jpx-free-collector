@@ -80,8 +80,8 @@ with tempfile.TemporaryDirectory() as td:
         w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
 
     def fake_ocr(_path):
-        return {"text": actual_text, "engine":"fixture", "languages":"jpn",
-                "dpi":300, "psm":[6,11]}
+        return {"text": actual_text, "engine":"fixture", "tesseract_version":"fixture-5.3.0",
+                "languages":"jpn", "dpi":300, "psm":[6,11]}
 
     summary = mod.process_batch(batch, ocr_fn=fake_ocr)
     assert summary["download_result_rows"] == 4
@@ -100,6 +100,13 @@ with tempfile.TemporaryDirectory() as td:
     assert by_id["1002"]["event_admission_state"] == "PLAN_ONLY"
     assert by_id["1003"]["processing_status"] == "ocr_extracted"
     assert by_id["1003"]["event_admission_state"] == "ACTUAL_CANDIDATE"
+    import json
+    ocr_meta = json.loads(by_id["1003"]["ocr_metadata_json"])
+    assert ocr_meta["tesseract_version"] == "fixture-5.3.0"
+    processing_summary = json.loads((batch/"processing_summary.json").read_text(encoding="utf-8"))
+    assert processing_summary["runtime_versions"]["python"]
+    assert processing_summary["runtime_versions"]["pymupdf"]
+    assert processing_summary["module_sha256"]["ocr_engine"]
     assert by_id["1004"]["event_admission_state"] == "PDF_NOT_ACQUIRED"
 
 print("PASS: text extraction, OCR fallback, planned/actual separation, SHA-256, failed-download review queue")
