@@ -95,7 +95,10 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
     event_rows, eligibility_rows, monthly_rows = [], [], []
     for code, rows in by_code.items():
         rows.sort(key=lambda r: (r["_dt"], str(r.get("id", ""))))
-        company_name = Counter((r.get("company_name", "") or "") for r in rows).most_common(1)[0][0]
+        eligible_company_name = ""
+        eligible_company_name_asof = ""
+        current_company_name = ""
+        current_company_name_asof = ""
         counts = Counter()
         eligible_dt = None
         trigger_id = ""
@@ -118,11 +121,14 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                     "monthly_status": counts["monthly_status_candidate"],
                     "tostnet": counts["tostnet_announcement"] + counts["tostnet_result"]
                 }
+                eligible_company_name = row.get("company_name", "") or ""
+                eligible_company_name_asof = dt.isoformat(sep=" ")
             is_eligible_now = eligible_dt is not None and dt >= eligible_dt
             out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "company_name", "title", "document_url")}
             out["source_company_code"] = row["_source_company_code"]
             out["normalized_company_code"] = row["_normalized_company_code"]
             out["market_data_code"] = market_data_code(row["_source_company_code"])
+            out["company_name_asof_timestamp"] = dt.isoformat(sep=" ")
             out.update({
                 "event_type": et,
                 "availability_timestamp": dt.isoformat(sep=" "),
@@ -140,7 +146,8 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
         if eligible_dt:
             eligibility_rows.append({
                 "company_code": code, "normalized_company_code": normalize_code(code),
-                "market_data_code": market_data_code(code), "company_name": company_name,
+                "market_data_code": market_data_code(code), "company_name": eligible_company_name,
+                "company_name_asof_timestamp": eligible_company_name_asof,
                 "eligibility_start_timestamp": eligible_dt.isoformat(sep=" "),
                 "eligibility_trigger_disclosure_id": trigger_id,
                 "resolution_count_at_eligibility": eligibility_counts["resolution"],
@@ -152,16 +159,22 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
 
         running = Counter()
         for ym in month_range(first_month, cutoff_month):
-            for row in by_month.get(ym, []):
+            month_rows = by_month.get(ym, [])
+            for row in month_rows:
                 et = row["_event_type"]
                 if et in ("resolution_candidate", "monthly_status_candidate", "tostnet_announcement", "tostnet_result"):
                     running[et] += 1
+                # Carry forward only the last issuer name observed by this month.
+                current_company_name = row.get("company_name", "") or current_company_name
+                current_company_name_asof = row["_dt"].isoformat(sep=" ")
             asof = month_end(ym)
             eligible_asof = eligible_dt is not None and eligible_dt <= asof
             monthly_rows.append({
                 "company_code": code, "normalized_company_code": normalize_code(code),
                 "market_data_code": market_data_code(code),
-                "company_name": company_name, "snapshot_month": ym,
+                "company_name": current_company_name,
+                "company_name_asof_timestamp": current_company_name_asof,
+                "snapshot_month": ym,
                 "available_at": asof.isoformat(sep=" "),
                 "cumulative_resolution_count": running["resolution_candidate"],
                 "cumulative_monthly_status_count": running["monthly_status_candidate"],
