@@ -1,4 +1,4 @@
-name: Buyback point-in-time universe regression tests
+name: Buyback PIT universe tests
 
 on:
   pull_request:
@@ -7,8 +7,7 @@ on:
       - "tests/test_buyback_pit_universe.py"
       - ".github/workflows/test-buyback-pit-universe.yml"
   push:
-    branches:
-      - "audit/**"
+    branches: ["audit/**"]
     paths:
       - "scripts/build_buyback_pit_universe.py"
       - "tests/test_buyback_pit_universe.py"
@@ -26,7 +25,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile point-in-time builder
-        run: python -m py_compile scripts/build_buyback_pit_universe.py
-      - name: Run no-lookahead regression tests
-        run: python tests/test_buyback_pit_universe.py
+      - run: python -m py_compile scripts/build_buyback_pit_universe.py tests/test_buyback_pit_universe.py
+      - run: python tests/test_buyback_pit_universe.py
