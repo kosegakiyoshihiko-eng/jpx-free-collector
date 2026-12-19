@@ -413,3 +413,42 @@ assert tender_byid["TRESULT"]["link_method"]=="verified_registry_period_match_te
 assert tender_byid["TRESULT"]["link_confidence"]=="low"
 assert tender_byid["TRESULT"]["program_link_review_required"] is True
 print("PASS: tender-offer result remains review-required on period-only program linkage")
+
+
+# Monthly source rows can be linked through an exact canonical issuer|resolution-date
+# key even when legacy input program IDs differ from canonical registry IDs.
+# Parallel Tokyo Marine programs must remain separate; source reconciliation holds
+# must propagate into the resulting link confidence.
+_monthly_key_registry = [
+ {"program_id":"BBP-TM-20260323","company_code":"8766","resolution_date":"2026-03-23",
+  "period_start":"2026-04-01","period_end":"2026-09-18","source_level":"issuer TDnet + monthly TDnet"},
+ {"program_id":"BBP-TM-20260520","company_code":"8766","resolution_date":"2026-05-20",
+  "period_start":"2026-05-21","period_end":"2026-12-23",
+  "source_level":"issuer TDnet; source_reconciliation_required: EDINET monthly discrepancy"}
+]
+_monthly_key_rows = [
+ {"disclosure_id":"1244565","company_code":"87660","publication_datetime":"2026-05-08T11:00:00",
+  "title":"自己株式の取得状況に関するお知らせ","event_type":"monthly_status_candidate",
+  "canonical_program_key":"87660|2026-03-23","resolved_canonical_program_id":"BBP-TM-20260323",
+  "source_reconciliation_required":"false"},
+ {"disclosure_id":"1257874","company_code":"87660","publication_datetime":"2026-06-05T17:00:00",
+  "title":"自己株式の取得状況に関するお知らせ（2026年5月20日開催の取締役会決議分）",
+  "event_type":"monthly_status_candidate","canonical_program_key":"87660|2026-05-20",
+  "resolved_canonical_program_id":"BBP-TM-20260520","source_reconciliation_required":"false"},
+ {"disclosure_id":"1290099","company_code":"87660","publication_datetime":"2026-11-06T11:00:00",
+  "title":"自己株式の取得状況に関するお知らせ","event_type":"monthly_status_candidate",
+  "canonical_program_key":"87660|2026-05-20","resolved_canonical_program_id":"BBP-TM-20260520",
+  "source_reconciliation_required":"true"}
+]
+_monthly_key_links = mod.link_programs(_monthly_key_rows, registry=_monthly_key_registry)
+_monthly_key_byid = {r["disclosure_id"]:r for r in _monthly_key_links}
+assert _monthly_key_byid["1244565"]["program_id"]=="BBP-TM-20260323"
+assert _monthly_key_byid["1244565"]["link_method"]=="canonical_issuer_resolution_key_match"
+assert _monthly_key_byid["1244565"]["link_confidence"]=="medium"
+assert _monthly_key_byid["1257874"]["program_id"]=="BBP-TM-20260520"
+assert _monthly_key_byid["1257874"]["link_method"]=="canonical_issuer_resolution_key_match"
+assert _monthly_key_byid["1257874"]["link_confidence"]=="medium"
+assert _monthly_key_byid["1290099"]["program_id"]=="BBP-TM-20260520"
+assert _monthly_key_byid["1290099"]["link_confidence"]=="low"
+assert _monthly_key_byid["1290099"]["program_link_review_required"] is True
+print("PASS: exact canonical-key linkage for overlapping issuer programs and source-reconciliation confidence propagation")
