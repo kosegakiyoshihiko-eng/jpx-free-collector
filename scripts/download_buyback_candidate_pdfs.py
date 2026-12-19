@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Download a deterministic slice of the TDnet buyback candidate PDF universe.
+"""Legacy direct-TDnet-host downloader for buyback candidate PDFs.
 
-The input is the preserved candidate CSV from the metadata collection artifact.
-Only original TDnet PDF hosts are accepted. Every result is recorded, including
-failures; a title-screened candidate is not a confirmed buyback event.
+This route follows the third-party Yanoshin index redirect to release.tdnet.info.
+It is NOT the J-Quants /td/files route. A J-Quants TDnet add-on alone must not be
+assumed to authorize this direct-host workflow; explicit JPX permission or a
+contract that specifically covers this retrieval method is required.
 """
 from __future__ import annotations
 
@@ -138,7 +139,7 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
                   authorization_confirmed: bool = False, authorization_reference: str = ""):
     if not authorization_confirmed or not str(authorization_reference).strip():
         raise PermissionError(
-            "Bulk TDnet PDF acquisition is blocked until written JPX permission or a valid license is confirmed and referenced."
+            "Legacy direct TDnet-host retrieval is blocked until written JPX permission or a TDnet API contract explicitly covering this direct-host method is confirmed and referenced. A J-Quants /td/files add-on alone does not authorize this workflow."
         )
     with candidate_csv.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
