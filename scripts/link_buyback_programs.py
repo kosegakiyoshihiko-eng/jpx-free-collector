@@ -256,7 +256,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "resolution_date_anchor":
-                source_level = str(match_value.get("source_level", ""))
+                source_level = str(match_value.get("source_level") or match_value.get("source_status", "")).lower()
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
                     "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
@@ -297,7 +297,7 @@ def link_programs(records, max_age_days=400, registry=None):
                 output.append(result)
                 continue
             if match_kind == "explicit_resolution_date":
-                source_level = str(match_value.get("source_level", ""))
+                source_level = str(match_value.get("source_level") or match_value.get("source_status", "")).lower()
                 provisional = any(marker in source_level for marker in (
                     "provisional_metadata_link_only", "actual_totals_unverified",
                     "actual_amount_unverified", "amount_unverified", "actual_shares_unverified", "shares_verified_amount_unverified",
