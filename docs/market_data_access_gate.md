@@ -77,7 +77,7 @@ A separate read-only script, `scripts/audit_buyback_daily_catalog.py`, is now av
 
 The source database is opened with SQLite `mode=ro` and `PRAGMA query_only=ON`. The script does not modify tables, indexes, database pages, WAL checkpoints, or source files. If the catalog stores internal series IDs rather than a direct code/date pair, the output explicitly reports that a master-table join is required; it does not infer that a security is absent.
 
-Synthetic regression run `50496090621` passed: direct-series match, missing-series status, multiple stored aliases, ambiguous 4/5-digit mapping, no price-value output, and source database hash unchanged.
+Synthetic regression run `50496553485` passed: direct-series match, missing-series status, multiple stored aliases, ambiguous 4/5-digit mapping, no price-value output, and source database hash unchanged.
 
 **The real local database has not been read by this Work Cloud session.** The local audit must run on the user's PC against:
 `existing user-local catalog.sqlite3 path (recorded in the private Drive handoff)`
