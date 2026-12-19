@@ -1,27 +1,25 @@
 name: Build full historical TDnet disclosure metadata database
 
 on:
-  push:
-    paths:
-      - "scripts/collect_tdnet_buybacks.py"
-      - "tests/test_tdnet_metadata_collector.py"
-      - "tests/test_tdnet_full_history.py"
-      - ".github/workflows/collect-tdnet-buybacks.yml"
   workflow_dispatch:
     inputs:
       start_date:
         description: "Start date (YYYY-MM-DD)"
         required: true
-        default: "2024-10-01"
+        default: "2022-04-01"
         type: string
       end_date:
         description: "End date (YYYY-MM-DD)"
         required: true
-        default: "2024-12-31"
+        default: "2026-12-18"
         type: string
 
 permissions:
   contents: read
+
+concurrency:
+  group: tdnet-buyback-full-history
+  cancel-in-progress: false
 
 jobs:
   collect:
