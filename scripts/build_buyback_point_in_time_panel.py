@@ -43,7 +43,7 @@ def build_panels(input_csv,cohort_csv,event_csv,monthly_csv,min_status=2):
    title=row.get("title","")
    # Input may be the full disclosure universe. Use the same broad candidate
    # keyword set as the upstream collector, including "自己株取得" variants.
-   if not any(k.lower() in title.lower() for k in CANDIDATE_KEYWORDS):
+   if "自己株式" not in title and "自社株" not in title and not any(k.lower() in title.lower() for k in CANDIDATE_KEYWORDS):
     continue
    et=classify_title(title)
    rec={"disclosure_id":did,"publication_datetime":published,"availability_timestamp":published,"event_date":published[:10],"event_month":published[:7],"company_code":code,"company_name":row.get("company_name",""),"title":row.get("title",""),"event_type":et,"document_url":row.get("document_url",""),"source_asof_rule":"Usable only at/after publication_datetime","classification_status":"title_metadata_screen_only_not_pdf_verified"}
