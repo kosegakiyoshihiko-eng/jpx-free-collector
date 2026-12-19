@@ -25,6 +25,8 @@ with tempfile.TemporaryDirectory() as td:
     import json
     report=json.loads(Path(result["report"]).read_text(encoding="utf-8"))
     assert report["source_changed_during_backup"] is False
+    assert report["sidecars_changed_during_backup"] is False
+    assert report["source_state_changed_during_backup"] is False
     inv={x["table"]:x for x in report["table_inventory"]}
     assert inv["daily_bars"]["rows"]==3
     assert inv["daily_bars"]["date_ranges"]["date"]=={"min":"2026-01-05","max":"2026-01-06"}
