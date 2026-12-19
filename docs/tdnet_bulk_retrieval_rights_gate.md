@@ -89,3 +89,29 @@ Research implications:
 5. Official publication time is not vendor availability time. Strategy execution must use the official timestamp plus a separately pre-registered executable-entry policy.
 
 **Current gate unchanged:** no API authentication, bulk download, new subscription, payment, or external AI routing was performed. Account/add-on status remains unknown. The current add-on is JPY 11,000/month (tax included), requires Light or higher; Light base is JPY 1,650/month. No purchase is authorized. G1 official reconciliation remains blocked until an existing valid license or explicit authorization is established. G2 PDF retrieval remains separately rights-blocked.
+
+## 2026-12-20 snapshot-diff and cursor caveats
+
+Further clarification from the current official v2 references:
+- When the disclosure content itself is corrected, a new DiscNo is generally assigned. The original DiscNo and original file can remain retrievable within the five-year period.
+- Some index-only changes (for example Title or DiscItems) can occur without a new DiscNo. If the same DiscNo is revised/deleted, the current row is overwritten with the latest DiscStatus/RevNo; the pre-change index row is not supplied.
+- The /td/bulk CSV is regenerated daily. Rows still being updated at generation time may contain intermediate values.
+- Cursor-based incremental retrieval with a discItems or other filter may omit deleted rows or rows whose public item codes changed. To capture changes, retrieve cursor increments without filters and reconcile by DiscNo; also compare the daily bulk because corrections/deletions to records disclosed before the current day are not returned by cursor.
+- A current DiscStatus=delete row is an explicit delete status. A DiscNo absent from a later rolling snapshot is not proof of deletion: it may have aged out, been omitted, or reflect another index correction.
+
+A local-only snapshot comparator was added:
+- scripts/compare_tdnet_bulk_snapshots.py
+- tests/test_compare_tdnet_bulk_snapshots.py
+- .github/workflows/test-compare-tdnet-bulk-snapshots.yml
+It compares two locally archived gzip CSV snapshots by unique DiscNo, records added IDs, same-ID field changes and unchanged IDs, and separately lists IDs absent from the newer snapshot without labeling them deleted. Duplicate DiscNo keys block the comparison. The output retains old/new metadata rows locally for the changed records; no API calls or external uploads are performed.
+
+Synthetic Run 50527921356 — PASS. It verifies new IDs, same-ID title/status changes, rolling-window absence semantics, duplicate-key fail-closed behavior, increasing snapshot timestamps, and input file immutability.
+
+Sources:
+- Official /td/bulk correction and cursor rules: https://jpx-jquants.com/ja/spec/td-bulk
+- Official /td/list correction rules: https://jpx-jquants.com/ja/spec/td-list
+- Official /td/files original-file retrieval and deletion behavior: https://jpx-jquants.com/en/spec/td-files
+- Snapshot diff utility: https://github.com/kosegakiyoshihiko-eng/jpx-free-collector/blob/audit/fix-buyback-title-keywords/scripts/compare_tdnet_bulk_snapshots.py
+- Synthetic test: https://github.com/kosegakiyoshihiko-eng/jpx-free-collector/actions/runs/50527921356
+
+This comparator preserves only changes observed between snapshots actually acquired by the user. It cannot recreate provider states that were already overwritten before the first archived snapshot.
