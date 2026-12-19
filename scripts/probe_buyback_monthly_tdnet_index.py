@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch only issuer 8766's public Yanoshin TDnet index and exact-match 11 monthly IDs.
 
-Live-probe execution is opt-in via the established CI commit-message gate. JSON2 Tdnet envelopes are unwrapped before matching; exact metadata rows are then linked to the 21-row canonical registry.
+Live-probe execution is opt-in via the established CI commit-message gate. JSON2 Tdnet envelopes are unwrapped before matching; exact metadata rows are then linked to the 21-row canonical registry. Importlib tests add the scripts directory to sys.path.
 
 This is a public third-party index probe, not an official TDnet API. Live probe rerun with source-index diagnostics. It outputs
 only the 11 matched metadata rows, preserves source flags, and never downloads
