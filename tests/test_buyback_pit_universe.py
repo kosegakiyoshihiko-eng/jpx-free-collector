@@ -8,6 +8,7 @@ mod=importlib.util.module_from_spec(spec)
 spec.loader.exec_module(mod)
 
 rows=[
+ ["a0","2026-01-01 15:00:00","1111","A社","自己株式の取得状況に関するお知らせ","u0"],
  ["a1","2026-01-05 15:00:00","11110","A社","自己株式の取得に係る事項の決定に関するお知らせ","u1"],
  ["a2","2026-02-02 15:00:00","11110","A社","自己株式の取得状況に関するお知らせ","u2"],
  ["a3","2026-03-02 15:00:00","11110","A社","自己株式の取得状況に関するお知らせ","u3"],
@@ -35,11 +36,12 @@ with tempfile.TemporaryDirectory() as td:
     el=td/"elig.csv"
     mo=td/"monthly.csv"
     result=mod.build(inp,ev,el,mo,"2026-11")
-    assert result["companies_with_self_share_titles"]==8
+    assert result["companies_with_self_share_titles"]==9
     assert result["eligible_companies_ever_in_input"]==3
     assert result["eligible_companies_asof_cutoff_month_end"]==3
-    assert result["event_rows"]==15
+    assert result["event_rows"]==16
     assert result["event_ids_unique"] is True
+    assert result["normalized_company_code_collisions"]["1111"] == ["1111", "11110"]
 
     with el.open(encoding="utf-8-sig",newline="") as f:
         eligibility=list(csv.DictReader(f))
@@ -56,6 +58,10 @@ with tempfile.TemporaryDirectory() as td:
     assert all(r["event_type"]=="resolution_candidate" for r in events if r["id"] in {"947992","1020511","1086452","1253935"})
     a=[r for r in events if r["company_code"]=="11110"]
     assert [r["research_eligible_at_event"] for r in a]==["False","False","True"]
+    a1=next(r for r in events if r["id"]=="a1")
+    a0=next(r for r in events if r["id"]=="a0")
+    assert a1["source_company_code"]=="11110" and a1["normalized_company_code"]=="1111"
+    assert a0["source_company_code"]=="1111" and a0["normalized_company_code"]=="1111"
     assert all(r["eligibility_start_timestamp"]=="" and r["eligibility_trigger_disclosure_id"]=="" for r in a[:2])
     assert any(r["id"]=="d3" for r in events)
 
@@ -64,6 +70,7 @@ with tempfile.TemporaryDirectory() as td:
     jan=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-01")
     mar=next(r for r in months if r["company_code"]=="11110" and r["snapshot_month"]=="2026-03")
     assert jan["research_eligible_asof_month_end"]=="False" and jan["eligibility_start_timestamp"]==""
+    assert jan["company_code"]=="11110" and jan["normalized_company_code"]=="1111"
     assert mar["research_eligible_asof_month_end"]=="True" and mar["eligibility_start_timestamp"]=="2026-03-02 15:00:00"
 
 print("PASS: sequential eligibility, no future backfill, hard cutoff, ToSTNeT route, as-of snapshots")
