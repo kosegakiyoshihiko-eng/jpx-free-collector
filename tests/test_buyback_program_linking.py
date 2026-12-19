@@ -304,3 +304,24 @@ assert _actual_ia_byid["853003"]["program_link_review_required"] is True
 assert _actual_ia_byid["859603"]["link_confidence"] == "low"
 assert _actual_ia_byid["859603"]["program_link_review_required"] is True
 print("PASS: actual_amount_unverified registry evidence cannot be promoted to high-confidence linkage")
+
+
+# Full-universe PIT vocabulary: title-only resolution is provisional, while
+# tender-offer result and monthly notices attach to the same candidate program.
+kddi = mod.link_programs([
+ {"disclosure_id":"K1","company_code":"94330","publication_datetime":"2026-05-12T15:30:00","event_type":"resolution_candidate","title":"自己株式の取得及び自己株式の公開買付けに関するお知らせ"},
+ {"disclosure_id":"K2","company_code":"94330","publication_datetime":"2026-06-10T15:30:00","event_type":"tender_offer_result","title":"自己株式の公開買付けの結果に関するお知らせ"},
+ {"disclosure_id":"K3","company_code":"94330","publication_datetime":"2026-06-30T15:30:00","event_type":"monthly_status_candidate","title":"自己株式の取得状況に関するお知らせ"},
+ {"disclosure_id":"K4","company_code":"94330","publication_datetime":"2026-11-13T15:30:00","event_type":"monthly_status_candidate","title":"自己株式の取得状況及び取得終了に関するお知らせ"},
+])
+kddi_byid={r["disclosure_id"]:r for r in kddi}
+assert kddi_byid["K1"]["link_method"]=="title_candidate_resolution_anchor"
+assert kddi_byid["K1"]["link_confidence"]=="low"
+assert kddi_byid["K1"]["program_link_review_required"] is True
+assert kddi_byid["K2"]["program_id"]==kddi_byid["K1"]["program_id"]
+assert kddi_byid["K2"]["relation_type"]=="program_status_or_execution"
+assert kddi_byid["K2"]["link_confidence"]=="low"
+assert kddi_byid["K3"]["program_id"]==kddi_byid["K1"]["program_id"]
+assert kddi_byid["K4"]["program_id"]==kddi_byid["K1"]["program_id"]
+assert kddi_byid["K4"]["program_closure_signal"] is True
+print("PASS: title-only program anchors remain provisional; tender-offer result and monthly events link as program legs")
