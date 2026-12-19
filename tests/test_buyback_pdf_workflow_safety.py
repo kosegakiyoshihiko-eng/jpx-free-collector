@@ -6,6 +6,8 @@ downloader = Path("scripts/download_buyback_candidate_pdfs.py").read_text(encodi
 required = (
     'authorization_status:',
     'permission_reference:',
+    'direct_tdnet_permission_confirmed',
+    'AUTHORIZATION_STATUS" != "direct_tdnet_permission_confirmed'
     'J-Quants /td/files add-on alone is NOT sufficient.',
     'legacy direct TDnet-host PDF retrieval requires written JPX permission or a TDnet API contract explicitly covering this route; a J-Quants /td/files add-on alone is not sufficient.',
     'artifact_storage_status:',
