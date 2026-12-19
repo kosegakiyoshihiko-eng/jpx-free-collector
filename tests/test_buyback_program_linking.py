@@ -248,3 +248,31 @@ assert len(missing_codes) == 2
 assert all(r["program_id"] is None for r in missing_codes)
 assert all(r["link_method"] == "missing_company_code" for r in missing_codes)
 print("PASS: normalized 4/5-digit issuer grouping and missing-code fail-closed behavior")
+
+
+# Explicit IDs are high-confidence only when they resolve to exactly one registry
+# program and the issuer code agrees.
+explicit_registry = [
+ {"program_id":"P-EXPLICIT","company_code":"1234","resolution_date":"2026-01-05",
+  "period_start":"2026-01-06","period_end":"2026-12-31","source_level":"issuer PDF"}
+]
+explicit_rows = mod.link_programs([
+ {"disclosure_id":"E1","company_code":"12340","publication_datetime":"2026-02-01T15:30:00",
+  "event_type":"market_buyback_status_or_result","explicit_program_id":"P-EXPLICIT"},
+ {"disclosure_id":"E2","company_code":"56780","publication_datetime":"2026-02-01T15:30:00",
+  "event_type":"market_buyback_status_or_result","explicit_program_id":"P-EXPLICIT"},
+ {"disclosure_id":"E3","company_code":"12340","publication_datetime":"2026-02-01T15:30:00",
+  "event_type":"market_buyback_status_or_result","explicit_program_id":"P-MISSING"},
+], registry=explicit_registry)
+explicit_byid={r["disclosure_id"]:r for r in explicit_rows}
+assert explicit_byid["E1"]["program_id"]=="P-EXPLICIT"
+assert explicit_byid["E1"]["link_method"]=="explicit_reference_registry_validated"
+assert explicit_byid["E1"]["program_link_review_required"] is False
+assert explicit_byid["E2"]["program_id"] is None
+assert explicit_byid["E2"]["candidate_program_id"]=="P-EXPLICIT"
+assert explicit_byid["E2"]["link_method"]=="explicit_reference_company_code_mismatch"
+assert explicit_byid["E2"]["program_link_review_required"] is True
+assert explicit_byid["E3"]["program_id"] is None
+assert explicit_byid["E3"]["link_method"]=="explicit_reference_missing_or_ambiguous_registry_program"
+assert explicit_byid["E3"]["program_link_review_required"] is True
+print("PASS: explicit program references validated against registry identity and issuer code")
