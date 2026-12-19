@@ -16,6 +16,11 @@ from collections import defaultdict
 from pathlib import Path
 
 
+def read_csv(path):
+    with Path(path).open(encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
 def norm_code(value):
     code = str(value or "").strip().upper()
     return code + "0" if len(code) == 4 and code.isdigit() else code
