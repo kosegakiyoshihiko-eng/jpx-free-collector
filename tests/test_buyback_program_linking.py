@@ -50,3 +50,44 @@ excluded = mod.link_programs([
 ])
 assert all(x["program_id"] is None and x["link_method"]=="excluded_event_type" for x in excluded)
 print("PASS: monthly program linkage, completion, overlap ambiguity, excluded events")
+
+# Actual title/date patterns observed in the full TDnet metadata universe:
+# Yoshicon (5280): four resolution cycles, each closed by a market-buyback completion notice.
+yoshicon = mod.link_programs([
+ {"disclosure_id":"846121","company_code":"52800","publication_datetime":"2022-04-28T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"859498","company_code":"52800","publication_datetime":"2022-06-01T15:30:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付けに関するお知らせ"},
+ {"disclosure_id":"918459","company_code":"52800","publication_datetime":"2023-04-03T15:30:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け及び取得終了に関するお知らせ"},
+ {"disclosure_id":"1003093","company_code":"52800","publication_datetime":"2024-05-02T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"1036228","company_code":"52800","publication_datetime":"2024-09-02T17:00:00","event_type":"tostnet_announcement","title":"ToSTNeT-3による自己株式の買付けに関するお知らせ"},
+ {"disclosure_id":"1036265","company_code":"52800","publication_datetime":"2024-09-03T09:50:00","event_type":"tostnet_result","title":"ToSTNeT-3による自己株式の取得結果に関するお知らせ"},
+ {"disclosure_id":"1079743","company_code":"52800","publication_datetime":"2025-03-21T19:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け及び取得終了に関するお知らせ"},
+ {"disclosure_id":"1090806","company_code":"52800","publication_datetime":"2025-05-09T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"1236235","company_code":"52800","publication_datetime":"2026-04-01T15:30:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け及び取得終了に関するお知らせ"},
+ {"disclosure_id":"1243529","company_code":"52800","publication_datetime":"2026-04-30T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"1253291","company_code":"52800","publication_datetime":"2026-05-15T16:20:00","event_type":"tostnet_announcement","title":"ToSTNeT-3による自己株式の買付けに関するお知らせ"},
+ {"disclosure_id":"1253500","company_code":"52800","publication_datetime":"2026-05-18T09:40:00","event_type":"tostnet_result","title":"ToSTNeT-3による自己株式の取得結果に関するお知らせ"},
+ {"disclosure_id":"1256942","company_code":"52800","publication_datetime":"2026-06-01T15:30:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付けに関するお知らせ"},
+])
+y_byid={r["disclosure_id"]:r for r in yoshicon}
+assert len({r["program_id"] for r in yoshicon if r["event_type"]=="buyback_resolution"})==4
+assert y_byid["846121"]["program_id"]==y_byid["859498"]["program_id"]==y_byid["918459"]["program_id"]
+assert y_byid["1003093"]["program_id"]==y_byid["1036228"]["program_id"]==y_byid["1036265"]["program_id"]==y_byid["1079743"]["program_id"]
+assert y_byid["1090806"]["program_id"]==y_byid["1236235"]["program_id"]
+assert y_byid["1243529"]["program_id"]==y_byid["1253291"]["program_id"]==y_byid["1253500"]["program_id"]==y_byid["1256942"]["program_id"]
+assert all(r["program_link_review_required"] for r in yoshicon if r["event_type"]!="buyback_resolution")
+
+# IA Group (7509): one resolution, monthly updates, ToSTNeT purchase/result, then completion.
+ia = mod.link_programs([
+ {"disclosure_id":"853003","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"859603","company_code":"75090","publication_datetime":"2022-06-02T10:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け取得状況に関するお知らせ"},
+ {"disclosure_id":"860071","company_code":"75090","publication_datetime":"2022-06-06T16:30:00","event_type":"tostnet_announcement","title":"ToSTNeT-3による自己株式の買付けに関するお知らせ"},
+ {"disclosure_id":"860100","company_code":"75090","publication_datetime":"2022-06-07T10:00:00","event_type":"tostnet_result","title":"ToSTNeT-3による自己株式の取得結果に関するお知らせ"},
+ {"disclosure_id":"865173","company_code":"75090","publication_datetime":"2022-07-04T10:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け取得状況に関するお知らせ"},
+ {"disclosure_id":"881712","company_code":"75090","publication_datetime":"2022-10-03T10:00:00","event_type":"market_buyback_status_or_result","title":"自己株式の市場買付け取得状況及び取得終了に関するお知らせ"},
+ {"disclosure_id":"1100304","company_code":"75090","publication_datetime":"2025-05-13T15:45:00","event_type":"treasury_share_disposal","title":"社員持株会を通じた特別奨励金スキームに伴う自己株式処分"},
+])
+ia_byid={r["disclosure_id"]:r for r in ia}
+assert len({r["program_id"] for r in ia if r["event_type"]=="buyback_resolution"})==1
+assert ia_byid["853003"]["program_id"]==ia_byid["859603"]["program_id"]==ia_byid["860071"]["program_id"]==ia_byid["860100"]["program_id"]==ia_byid["865173"]["program_id"]==ia_byid["881712"]["program_id"]
+assert ia_byid["1100304"]["program_id"] is None
+print("PASS: observed Yoshicon 4-cycle and IA Group 1-cycle program linkage")
