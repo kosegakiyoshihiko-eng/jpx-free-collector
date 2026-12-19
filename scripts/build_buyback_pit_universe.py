@@ -127,7 +127,9 @@ def build(input_csv, event_out, eligibility_out, monthly_out, cutoff_month):
                 eligible_company_name = current_company_name
                 eligible_company_name_asof = current_company_name_asof
             is_eligible_now = eligible_dt is not None and dt >= eligible_dt
-            out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "company_name", "title", "document_url")}
+            out = {k: row.get(k, "") for k in ("id", "publication_datetime", "company_code", "title", "document_url")}
+            out["source_company_name"] = row.get("company_name", "") or ""
+            out["company_name"] = current_company_name
             out["source_company_code"] = row["_source_company_code"]
             out["normalized_company_code"] = row["_normalized_company_code"]
             out["market_data_code"] = market_data_code(row["_source_company_code"])
