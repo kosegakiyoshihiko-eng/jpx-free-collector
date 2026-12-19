@@ -60,3 +60,32 @@ A checkbox or an operator's assumption is not evidence of permission. The workfl
 G2 bulk acquisition may resume only after a written permission/license is located, its scope is checked against the conditions above, and the exact permission reference is entered in the workflow input and retained in the batch manifest.
 
 Until then, G2 is **technically prepared but legally blocked**. No claim of full PDF coverage or alpha validation may be made.
+
+
+## 2026-12-20 official /td/bulk specification reconciliation
+
+The current J-Quants API v2 reference was rechecked on 2026-12-20:
+- `GET /v2/td/bulk` returns the URL and lastUpdated timestamp for a gzip CSV containing the current five-year TDnet disclosure index.
+- The returned download URL is valid for **15 minutes**. This endpoint-specific lifetime must not be confused with the separate generic `/v2/bulk/get` signed-URL flow, whose constraints may differ.
+- The CSV is generated from the same index information as `/v2/td/list`; it does not provide a richer revision-history dataset.
+- The CSV is regenerated daily. Corrections/deletions are reflected in the next day's CSV.
+- The API does not provide pre-correction content, a full revision history, or a field linking a revised disclosure to its original disclosure.
+- `DiscStatus` distinguishes current new/revision/delete handling state and `RevNo` is supplied, but these fields do not reconstruct the overwritten prior state.
+- The API does not expose the timestamp at which J-Quants itself made an individual record available. Official TDnet `DiscDate`/`DiscTime` and downstream vendor availability must remain separate.
+- The five-year index is rolling. The project start in April 2022 begins to age out around April 2027. If an existing add-on license is already active, preserve the current bulk snapshot locally before the oldest project dates expire. This does not authorize a new subscription.
+
+Sources:
+- Official Japanese specification: https://jpx-jquants.com/ja/spec/td-bulk
+- Official English specification: https://jpx-jquants.com/en/spec/td-bulk
+- Official /td/list specification: https://jpx-jquants.com/ja/spec/td-list
+- Official plan/storage specification: https://jpx-jquants.com/ja/spec/data-spec
+- JPXI add-on announcement and pricing: https://www.jpx.co.jp/english/corporate/news/news-releases/6020/20260518-01.html
+
+Research implications:
+1. A single current /td/bulk export can reconcile current official metadata and publication timestamps, but it cannot prove what an overwritten same-DiscNo row looked like before correction/deletion.
+2. Historical point-in-time reconstruction must preserve each acquired daily bulk snapshot with retrieval timestamp, API `lastUpdated`, file size, SHA-256, and exact source plan/license reference. Do not overwrite prior snapshots.
+3. Future daily snapshots can preserve changes prospectively; they cannot recreate pre-snapshot revision states already omitted by the provider.
+4. Reconcile current official and third-party indexes with exact normalized code + date + title and retain multiplicity/revision/delete statuses. Never equate a third-party ID with official `DiscNo` without a demonstrated mapping.
+5. Official publication time is not vendor availability time. Strategy execution must use the official timestamp plus a separately pre-registered executable-entry policy.
+
+**Current gate unchanged:** no API authentication, bulk download, new subscription, payment, or external AI routing was performed. Account/add-on status remains unknown. The current add-on is JPY 11,000/month (tax included), requires Light or higher; Light base is JPY 1,650/month. No purchase is authorized. G1 official reconciliation remains blocked until an existing valid license or explicit authorization is established. G2 PDF retrieval remains separately rights-blocked.
