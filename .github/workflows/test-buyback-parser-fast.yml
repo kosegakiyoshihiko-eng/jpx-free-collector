@@ -1,0 +1,38 @@
+name: Buyback parser fast regression tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/classify_buyback_disclosures.py"
+      - "tests/test_buyback_event_classifier.py"
+      - "scripts/extract_buyback_events.py"
+      - "tests/test_buyback_event_extractor.py"
+      - ".github/workflows/test-buyback-parser-fast.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/classify_buyback_disclosures.py"
+      - "tests/test_buyback_event_classifier.py"
+      - "scripts/extract_buyback_events.py"
+      - "tests/test_buyback_event_extractor.py"
+      - ".github/workflows/test-buyback-parser-fast.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  parser-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile event parser and classifier
+        run: python -m py_compile scripts/classify_buyback_disclosures.py scripts/extract_buyback_events.py
+      - name: Run event classifier regressions
+        run: PYTHONPATH=scripts python tests/test_buyback_event_classifier.py
+      - name: Run event extraction regressions
+        run: PYTHONPATH=scripts python tests/test_buyback_event_extractor.py
