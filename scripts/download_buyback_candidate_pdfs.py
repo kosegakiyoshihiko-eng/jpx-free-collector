@@ -80,8 +80,13 @@ def safe_id(value: str) -> str:
 
 
 def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_index: int,
-                  delay_seconds: float = 1.05, max_retries: int = 4, timeout: int = 45,
-                  download_fn=fetch_pdf, sleep_fn=time.sleep):
+                  delay_seconds: float = 2.0, max_retries: int = 4, timeout: int = 45,
+                  download_fn=fetch_pdf, sleep_fn=time.sleep,
+                  authorization_confirmed: bool = False, authorization_reference: str = ""):
+    if not authorization_confirmed or not str(authorization_reference).strip():
+        raise PermissionError(
+            "Bulk TDnet PDF acquisition is blocked until written JPX permission or a valid license is confirmed and referenced."
+        )
     with candidate_csv.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     if not rows:
@@ -179,6 +184,8 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
         "max_retries": max_retries,
         "timeout_seconds": timeout,
         "pdf_source_policy": "original TDnet PDF hosts only; Yanoshin used only as an index/redirect",
+        "authorization_confirmed": authorization_confirmed,
+        "authorization_reference": authorization_reference,
         "classification_policy": "title candidate only; PDF acquisition does not establish a confirmed buyback"
     }
     (output_dir / "batch_manifest.json").write_text(
@@ -200,13 +207,17 @@ def main():
     ap.add_argument("--start-index", type=int, required=True)
     ap.add_argument("--end-index", type=int, required=True, help="exclusive")
     ap.add_argument("--output-dir", required=True)
-    ap.add_argument("--delay-seconds", type=float, default=1.05)
+    ap.add_argument("--delay-seconds", type=float, default=2.0)
     ap.add_argument("--max-retries", type=int, default=4)
     ap.add_argument("--timeout", type=int, default=45)
+    ap.add_argument("--authorization-confirmed", action="store_true")
+    ap.add_argument("--authorization-reference", required=True)
     args = ap.parse_args()
     manifest = process_batch(Path(args.candidate_csv), Path(args.output_dir),
                              args.start_index, args.end_index, args.delay_seconds,
-                             args.max_retries, args.timeout)
+                             args.max_retries, args.timeout,
+                             authorization_confirmed=args.authorization_confirmed,
+                             authorization_reference=args.authorization_reference)
     print(json.dumps(manifest, ensure_ascii=False, indent=2))
     return 2 if manifest["failed_or_invalid"] else 0
 
