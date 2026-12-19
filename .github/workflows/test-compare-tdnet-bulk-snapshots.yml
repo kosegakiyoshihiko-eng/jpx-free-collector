@@ -1,0 +1,32 @@
+name: TDnet bulk snapshot diff utility tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/compare_tdnet_bulk_snapshots.py"
+      - "tests/test_compare_tdnet_bulk_snapshots.py"
+      - ".github/workflows/test-compare-tdnet-bulk-snapshots.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/compare_tdnet_bulk_snapshots.py"
+      - "tests/test_compare_tdnet_bulk_snapshots.py"
+      - ".github/workflows/test-compare-tdnet-bulk-snapshots.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  local-snapshot-diff:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/compare_tdnet_bulk_snapshots.py tests/test_compare_tdnet_bulk_snapshots.py
+      - name: Synthetic local snapshot diff tests
+        run: python tests/test_compare_tdnet_bulk_snapshots.py
