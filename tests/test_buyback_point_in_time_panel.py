@@ -30,8 +30,8 @@ with tempfile.TemporaryDirectory() as td:
  assert all(x["cohort_usage"]=="descriptive_only_not_for_historical_backtest_selection" for x in c)
  jan=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-01")
  feb=next(x for x in months if x["company_code"]=="1234" and x["event_month"]=="2022-02")
- assert jan["resolution_candidate_cumulative"]==1 and jan["monthly_status_candidate_cumulative"]==0
- assert feb["monthly_status_candidate_cumulative"]==2
+ assert int(jan["resolution_candidate_cumulative"])==1 and int(jan["monthly_status_candidate_cumulative"])==0
+ assert int(feb["monthly_status_candidate_cumulative"])==2
  assert jan["availability_timestamp"]=="2022-01-31 23:59:59"
  assert all(x["availability_timestamp"]==x["publication_datetime"] for x in e)
  assert result["actual_execution_amounts_inferred"]==0
