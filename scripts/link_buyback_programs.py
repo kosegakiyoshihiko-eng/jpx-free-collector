@@ -86,8 +86,14 @@ def registry_match(row, registry):
 
 def link_programs(records, max_age_days=400, registry=None):
     grouped = defaultdict(list)
-    for row in records:
-        grouped[str(row.get("company_code", ""))].append(dict(row))
+    for index, row in enumerate(records):
+        # Normalize 4-digit listed codes to the five-digit TDnet convention
+        # before grouping; otherwise 1234 and 12340 split one issuer's event
+        # stream and silently lose heuristic continuity. Missing codes must
+        # remain isolated so unrelated unknown issuers can never link together.
+        normalized = normalize_company_code(row.get("company_code", ""))
+        group_key = normalized if normalized else f"__MISSING_CODE_ROW_{index}"
+        grouped[group_key].append(dict(row))
 
     registry = registry or []
     output = []
