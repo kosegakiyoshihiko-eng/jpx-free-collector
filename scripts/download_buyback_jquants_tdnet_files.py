@@ -18,8 +18,9 @@ import re
 import sys
 import time
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
@@ -114,6 +115,36 @@ def download_jquants_pdf(url: str, timeout: int = 45):
     return data, status, content_type, host
 
 
+def add_calendar_years(value: date, years: int) -> date:
+    try:
+        return value.replace(year=value.year + years)
+    except ValueError:
+        return value.replace(year=value.year + years, month=2, day=28)
+
+
+def retention_window_metadata(candidate_rows: list[dict], as_of_date: date | None = None) -> dict:
+    if not candidate_rows:
+        raise ValueError("candidate rows are empty")
+    today = as_of_date or datetime.now(ZoneInfo("Asia/Tokyo")).date()
+    dates = [date.fromisoformat(str(row["disc_date"])) for row in candidate_rows]
+    oldest = min(dates)
+    expiry = add_calendar_years(oldest, 5)
+    days = (expiry - today).days
+    priority = (
+        "EXPIRED_OR_OUTSIDE_WINDOW" if days < 0
+        else "URGENT_WITHIN_180_DAYS" if days <= 180
+        else "NORMAL"
+    )
+    return {
+        "source_retention_years": 5,
+        "oldest_disclosure_date": oldest.isoformat(),
+        "estimated_earliest_retention_expiry_date": expiry.isoformat(),
+        "estimated_days_until_earliest_expiry_at_run": days,
+        "retention_priority": priority,
+        "retention_expiry_is_date_estimate": True,
+    }
+
+
 def load_candidate_rows(candidate_csv: Path):
     with Path(candidate_csv).open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
@@ -126,6 +157,10 @@ def load_candidate_rows(candidate_csv: Path):
     third_ids = [str(r.get("third_party_id", "")).strip() for r in rows]
     if any(not re.fullmatch(r"\d{14}", x) for x in disc_nos):
         raise ValueError("every candidate must have a valid 14-digit official DiscNo")
+    for row, disc_no in zip(rows, disc_nos):
+        expected_date = f"{disc_no[:4]}-{disc_no[4:6]}-{disc_no[6:8]}"
+        if str(row.get("disc_date", "")).strip() != expected_date:
+            raise ValueError("candidate DiscDate does not match official DiscNo date")
     if any(not x for x in third_ids) or len(third_ids) != len(set(third_ids)):
         raise ValueError("third-party IDs must be non-empty and unique")
     for row in rows:
@@ -148,7 +183,7 @@ def load_resume_ledger(output_dir: Path, candidate_sha: str, candidate_rows: lis
     if not manifest_path.is_file() or not ledger_path.is_file():
         raise ValueError("incomplete J-Quants resume state: manifest and results.csv required")
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("source_method") != "JQUANTS_V2_TD_FILES" or manifest.get("schema_version") != "1.1":
+    if manifest.get("source_method") != "JQUANTS_V2_TD_FILES" or manifest.get("schema_version") != "1.2":
         raise ValueError("resume manifest source/schema mismatch")
     if manifest.get("candidate_csv_sha256") != candidate_sha:
         raise ValueError("candidate CSV SHA-256 mismatch; refusing to reuse J-Quants PDF cache")
@@ -183,7 +218,7 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
                   authorization_reference: str = "", delay_seconds: float = 1.0,
                   max_retries: int = 3, timeout: int = 45,
                   api_fn=fetch_jquants_pdf_url, download_fn=download_jquants_pdf,
-                  sleep_fn=time.sleep):
+                  sleep_fn=time.sleep, as_of_date: date | None = None):
     if not authorization_confirmed or not str(authorization_reference).strip():
         raise PermissionError(
             "J-Quants TDnet add-on authorization and a non-secret license reference are required"
@@ -193,6 +228,7 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
     if max_retries < 1 or timeout < 1 or delay_seconds < 0:
         raise ValueError("max_retries/timeout must be positive and delay_seconds non-negative")
     rows = load_candidate_rows(candidate_csv)
+    retention = retention_window_metadata(rows, as_of_date=as_of_date)
     if not (0 <= start_index < end_index <= len(rows)):
         raise ValueError(f"invalid half-open range [{start_index}, {end_index}) for {len(rows)} candidates")
     candidate_sha = sha256_file(candidate_csv)
@@ -298,11 +334,12 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
 
     counts = dict(Counter(r["status"] for r in results))
     manifest = {
-        "schema_version": "1.1",
+        "schema_version": "1.2",
         "source_method": "JQUANTS_V2_TD_FILES",
         "api_endpoint": API_ENDPOINT,
         "document_type": "g",
         "file_url_ttl_seconds": 900,
+        **retention,
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "candidate_csv": Path(candidate_csv).name,
         "candidate_csv_sha256": candidate_sha,
