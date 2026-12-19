@@ -38,18 +38,27 @@ def load_registry(path):
         return list(csv.DictReader(f))
 
 
+def normalize_company_code(value):
+    """Normalize 4-digit equity codes and 5-character TDnet codes to the TDnet form."""
+    code = str(value or "").strip()
+    if len(code) == 4 and code.isdigit():
+        return code + "0"
+    return code
+
+
 def registry_match(row, registry):
-    company = str(row.get("company_code", ""))
+    company = normalize_company_code(row.get("company_code", ""))
     did = str(row.get("disclosure_id", ""))
     for p in registry:
-        if str(p.get("company_code", "")) != company:
+        if normalize_company_code(p.get("company_code", "")) != company:
             continue
         if did and did == str(p.get("resolution_disclosure_id", "")):
             return "anchor", p
         if did and did == str(p.get("completion_disclosure_id", "")):
             return "completion", p
     date = str(row.get("publication_datetime", ""))[:10]
-    matches = [p for p in registry if str(p.get("company_code", "")) == company
+    matches = [p for p in registry if normalize_company_code(p.get("company_code", "")) == company
+               and row.get("event_type", "") in STATUS_TYPES
                and p.get("period_start") and p.get("period_end")
                and p["period_start"] <= date <= p["period_end"]]
     if len(matches) == 1:

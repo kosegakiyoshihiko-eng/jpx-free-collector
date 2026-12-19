@@ -118,3 +118,20 @@ assert regby["R2"]["program_id"]=="P2"
 assert regby["M2"]["program_id"]=="P2"
 assert regby["IA-R"]["program_id"]=="P3" and regby["IA-R"]["link_confidence"]=="low"
 print("PASS: source-reviewed registry identity, period matching, closure and provisional status")
+
+# Registry matching normalizes 4-digit listed codes to the 5-digit TDnet code form.
+code_registry = [
+ {"program_id":"Y1","company_code":"5280","resolution_disclosure_id":"R1",
+  "completion_disclosure_id":"C1","period_start":"2025-05-12","period_end":"2026-03-31",
+  "source_level":"issuer PDF"},
+]
+code_rows = mod.link_programs([
+ {"disclosure_id":"R1","company_code":"52800","publication_datetime":"2025-05-09T15:30:00","event_type":"buyback_resolution"},
+ {"disclosure_id":"M1","company_code":"52800","publication_datetime":"2025-12-02T15:30:00","event_type":"market_buyback_status_or_result"},
+ {"disclosure_id":"X1","company_code":"52800","publication_datetime":"2025-12-03T15:30:00","event_type":"other_or_review_required"},
+], registry=code_registry)
+code_byid={r["disclosure_id"]:r for r in code_rows}
+assert code_byid["R1"]["program_id"]=="Y1"
+assert code_byid["M1"]["program_id"]=="Y1"
+assert code_byid["X1"]["program_id"] is None and code_byid["X1"]["link_method"]=="unlinked"
+print("PASS: 4-digit/5-digit code normalization and status-only period matching")
