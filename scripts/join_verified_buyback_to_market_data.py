@@ -5,7 +5,8 @@ Important:
 - Never use cumulative buyback totals as monthly execution amounts.
 - Only rows with amount_verified=true and period_actual_amount_yen are eligible.
 - Market capitalization must be dated strictly before the disclosure date.
-- Entry uses the first issuer trading day strictly after the disclosure date.
+- J-Quants valuation is normally updated around 16:30 JST; exact per-record availability timestamps are not supplied.
+- Entry uses the next issuer trading session, not necessarily the first same-day executable opportunity.
 - This creates an event-to-market-data join; it does not calculate future returns.
 """
 import argparse
@@ -98,12 +99,17 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
             "status": "",
             "market_cap_asof_date": "",
             "market_cap_yen": "",
+            "market_cap_source": "J-Quants /equities/valuation MktCap (million yen)",
+            "market_cap_update_time_estimate_jst": "",
+            "market_cap_availability_status": "NOT_YET_JOINED",
+            "market_cap_availability_rule": "daily update around 16:30 JST on valuation date; exact per-record availability timestamp is not provided; event-date valuation is excluded",
             "buyback_amount_to_market_cap": "",
             "entry_date": "",
             "entry_open": "",
             "entry_close": "",
             "entry_volume": "",
-            "entry_rule": "first issuer trading day strictly after disclosure date"
+            "entry_policy": "next_issuer_session_open_conservative",
+            "entry_rule": "first issuer trading day strictly after disclosure date; not necessarily the first executable session if disclosure is before market close"
         }
         if not row["amount_verified"]:
             row["status"] = "excluded_amount_unverified"
@@ -129,6 +135,8 @@ def build_join(events, prices, valuations, max_mcap_age_days=7):
         cap_yen = positive_float(cap["market_cap_million_yen"], "market_cap_million_yen") * 1_000_000
         row["market_cap_asof_date"] = cap_date.isoformat()
         row["market_cap_yen"] = round(cap_yen, 2)
+        row["market_cap_update_time_estimate_jst"] = cap_date.isoformat() + " 16:30:00"
+        row["market_cap_availability_status"] = "PRIOR_SESSION_CLOSE_ESTIMATED_AVAILABLE_BEFORE_EVENT_DATE"
         row["buyback_amount_to_market_cap"] = amount / cap_yen
 
         later_dates = [d for d in price_dates.get(code, []) if d > event_date]
