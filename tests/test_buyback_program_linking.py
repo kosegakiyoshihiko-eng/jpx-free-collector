@@ -36,7 +36,7 @@ assert tost_byid["T1"]["relation_type"] == "program_status_or_execution"
 # Same issuer, overlapping decisions: status must be ambiguous, never guessed.
 overlap = mod.link_programs([
  {"disclosure_id":"R1","company_code":"75090","publication_datetime":"2022-05-13T15:15:00","event_type":"buyback_resolution"},
- {"disclosure_id":"R2","company_code":"75090","publication_datetime":"2022-06-06T16:30:00","event_type":"tostnet_announcement"},
+ {"disclosure_id":"R2","company_code":"75090","publication_datetime":"2022-06-06T16:30:00","event_type":"buyback_resolution"},
  {"disclosure_id":"M1","company_code":"75090","publication_datetime":"2022-07-04T10:00:00","event_type":"market_buyback_status_or_result"},
 ])
 m=next(x for x in overlap if x["disclosure_id"]=="M1")
