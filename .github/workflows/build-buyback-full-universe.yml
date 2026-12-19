@@ -1,0 +1,219 @@
+name: Build full buyback PIT universe from verified metadata artifact
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: Completed TDnet metadata collection run
+        required: true
+        default: "50482654835"
+        type: string
+      expected_candidate_count:
+        description: Expected candidate CSV row count
+        required: true
+        default: "28912"
+        type: string
+      cutoff_month:
+        description: PIT eligibility cutoff month (last complete month)
+        required: true
+        default: "2026-11"
+        type: string
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/build_buyback_point_in_time_panel.py"
+      - "scripts/build_buyback_pit_universe.py"
+      - ".github/workflows/build-buyback-full-universe.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  build-full-universe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download immutable source metadata artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id || '50482654835' }}
+        run: |
+          mkdir -p source
+          gh run download "$SOURCE_RUN_ID" --repo "$REPOSITORY" \
+            --name "tdnet-buyback-metadata-$SOURCE_RUN_ID" --dir source
+          test -s source/tdnet_buyback_candidates.csv
+          test -s source/tdnet_all_disclosures.csv
+          test -s source/manifest.json
+          test -s source/daily_audit.json
+      - name: Verify source hashes, counts and candidate subset
+        env:
+          EXPECTED: ${{ inputs.expected_candidate_count || '28912' }}
+        run: |
+          python - <<'PY'
+          import csv, hashlib, json, os
+          from pathlib import Path
+          root = Path("source")
+          hashes = json.loads((root / "sha256.json").read_text(encoding="utf-8"))
+          for name, expected in hashes.items():
+              actual = hashlib.sha256((root / name).read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f"SHA256 mismatch: {name}: {actual} != {expected}")
+          with (root / "tdnet_all_disclosures.csv").open(encoding="utf-8-sig", newline="") as f:
+              all_rows = list(csv.DictReader(f))
+          with (root / "tdnet_buyback_candidates.csv").open(encoding="utf-8-sig", newline="") as f:
+              candidates = list(csv.DictReader(f))
+          all_ids = [r["id"] for r in all_rows]
+          candidate_ids = [r["id"] for r in candidates]
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          daily = json.loads((root / "daily_audit.json").read_text(encoding="utf-8"))
+          progress = json.loads((root / "collection_progress.json").read_text(encoding="utf-8"))
+          expected = int(os.environ["EXPECTED"])
+          assert len(all_rows) == 390289 and len(set(all_ids)) == 390289
+          assert len(candidates) == expected and len(set(candidate_ids)) == expected
+          assert set(candidate_ids).issubset(set(all_ids))
+          assert manifest["daily_records"] == len(all_rows)
+          assert manifest["unique_disclosure_ids"] == len(set(all_ids))
+          assert manifest["candidate_rows"] == len(candidates)
+          assert len(daily) == 1231 and sum(x["returned"] for x in daily) == len(all_rows)
+          assert sum(x["unique_ids"] for x in daily) == len(set(all_ids))
+          assert progress["completed_weekdays"] == 1231
+          assert progress["error_days"] == 0
+          assert daily[-1]["date"] == "2026-12-18" and daily[-1]["returned"] == 367
+          assert sum(1 for r in all_rows if r["publication_datetime"].startswith("2026-12-18")) == 367
+          print(json.dumps({
+              "all_disclosures": len(all_rows), "unique_all_ids": len(set(all_ids)),
+              "candidate_rows": len(candidates), "unique_candidate_ids": len(set(candidate_ids)),
+              "weekdays": len(daily), "last_day_disclosures": daily[-1]["returned"],
+              "sha256_files_verified": len(hashes), "source_hashes_pass": True
+          }, ensure_ascii=False, indent=2))
+          PY
+      - name: Build lossless candidate PIT event and issuer-month panels
+        run: |
+          mkdir -p output/lossless_panel
+          python scripts/build_buyback_point_in_time_panel.py \
+            --input source/tdnet_buyback_candidates.csv \
+            --cohort output/lossless_panel/issuer_cohort.csv \
+            --events output/lossless_panel/disclosure_events.csv \
+            --monthly output/lossless_panel/issuer_monthly_panel.csv
+      - name: Build sequential PIT eligibility universe through cutoff
+        env:
+          CUTOFF_MONTH: ${{ inputs.cutoff_month || '2026-11' }}
+        run: |
+          mkdir -p output/sequential_pit
+          python scripts/build_buyback_pit_universe.py \
+            --input source/tdnet_buyback_candidates.csv \
+            --events output/sequential_pit/pit_events.csv \
+            --eligibility output/sequential_pit/issuer_eligibility.csv \
+            --monthly output/sequential_pit/issuer_monthly_eligibility.csv \
+            --cutoff-month "$CUTOFF_MONTH"
+      - name: Independently audit full-universe coverage and PIT time rules
+        env:
+          CUTOFF_MONTH: ${{ inputs.cutoff_month || '2026-11' }}
+        run: |
+          python - <<'PY'
+          import csv, json, os
+          from collections import Counter, defaultdict
+          from datetime import datetime
+          from pathlib import Path
+          src = Path("source/tdnet_buyback_candidates.csv")
+          def read(path):
+              with Path(path).open(encoding="utf-8-sig", newline="") as f:
+                  return list(csv.DictReader(f))
+          source = read(src)
+          loss_events = read("output/lossless_panel/disclosure_events.csv")
+          cohorts = read("output/lossless_panel/issuer_cohort.csv")
+          loss_months = read("output/lossless_panel/issuer_monthly_panel.csv")
+          pit_events = read("output/sequential_pit/pit_events.csv")
+          elig = read("output/sequential_pit/issuer_eligibility.csv")
+          pit_months = read("output/sequential_pit/issuer_monthly_eligibility.csv")
+          source_ids = [r["id"] for r in source]
+          event_ids = [r["disclosure_id"] for r in loss_events]
+          assert len(loss_events) == len(source) == 28912
+          assert len(set(event_ids)) == len(event_ids) == 28912
+          assert set(event_ids) == set(source_ids), "candidate ID loss or addition in lossless panel"
+          assert all(r["availability_timestamp"] == r["publication_datetime"] for r in loss_events)
+          assert all(r["source_company_code"] and r["market_data_code"] for r in loss_events)
+          assert all(r["classification_status"] == "title_metadata_screen_only_not_pdf_verified" for r in loss_events)
+          cutoff = os.environ["CUTOFF_MONTH"]
+          cutoff_dt = datetime.strptime(cutoff, "%Y-%m")
+          cutoff_end = datetime(cutoff_dt.year, cutoff_dt.month, 1, 23, 59, 59)
+          import calendar
+          cutoff_end = cutoff_end.replace(day=calendar.monthrange(cutoff_dt.year, cutoff_dt.month)[1])
+          expected_pit = [r for r in source if datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end]
+          assert len(pit_events) == len(expected_pit)
+          assert {r["id"] for r in pit_events} == {r["id"] for r in expected_pit}
+          assert all(datetime.strptime(r["publication_datetime"], "%Y-%m-%d %H:%M:%S") <= cutoff_end for r in pit_events)
+          assert all(r["availability_timestamp"] == r["publication_datetime"] for r in pit_events)
+          # Recompute sequential eligibility from event rows; no event may be marked
+          # eligible before the first row at which the fixed rule is met.
+          by_code = defaultdict(list)
+          for r in pit_events:
+              by_code[r["company_code"]].append(r)
+          recomputed = {}
+          for code, rows in by_code.items():
+              rows.sort(key=lambda r: (r["publication_datetime"], r["id"]))
+              counts = Counter()
+              start = None
+              trigger = ""
+              for r in rows:
+                  et = r["event_type"]
+                  if et in ("resolution_candidate", "monthly_status_candidate", "tostnet_announcement", "tostnet_result"):
+                      counts[et] += 1
+                  if start is None and counts["resolution_candidate"] >= 1 and (
+                      counts["monthly_status_candidate"] >= 2 or
+                      counts["tostnet_announcement"] + counts["tostnet_result"] >= 2
+                  ):
+                      start = r["publication_datetime"]
+                      trigger = r["id"]
+                  should = start is not None and r["publication_datetime"] >= start
+                  assert str(r["research_eligible_at_event"]).lower() == str(should).lower(), (code, r, start)
+                  if should:
+                      assert r["eligibility_start_timestamp"] == start
+                      assert r["eligibility_trigger_disclosure_id"] == trigger
+              recomputed[code] = start
+          # Every monthly snapshot is available only at month-end and reflects
+          # the issuer's sequential eligibility timestamp, not a future event.
+          for r in pit_months:
+              asof = datetime.strptime(r["available_at"], "%Y-%m-%d %H:%M:%S")
+              start = recomputed.get(r["company_code"])
+              expected_eligible = bool(start and datetime.strptime(start, "%Y-%m-%d %H:%M:%S") <= asof)
+              assert str(r["research_eligible_asof_month_end"]).lower() == str(expected_eligible).lower(), r
+              if expected_eligible:
+                  assert datetime.strptime(r["eligibility_start_timestamp"], "%Y-%m-%d %H:%M:%S") <= asof
+          assert len({r["company_code"] for r in cohorts}) == len(cohorts)
+          assert all(r["cohort_usage"] == "descriptive_only_not_for_historical_backtest_selection" for r in cohorts)
+          summary = {
+              "source_candidate_rows": len(source),
+              "lossless_event_rows": len(loss_events),
+              "lossless_candidate_id_coverage": "100%",
+              "lossless_issuers": len(cohorts),
+              "lossless_issuer_month_rows": len(loss_months),
+              "sequential_pit_cutoff": cutoff,
+              "sequential_pit_event_rows": len(pit_events),
+              "sequential_pit_issuers": len({r["company_code"] for r in pit_events}),
+              "eligible_issuers_by_cutoff": len(elig),
+              "sequential_pit_month_rows": len(pit_months),
+              "future_information_checks": "PASS",
+              "candidate_membership_recheck": "PASS",
+              "actual_buyback_classification": "NOT_ESTABLISHED_TITLE_METADATA_ONLY",
+              "alpha_validation": "NOT_RUN"
+          }
+          Path("output/full_universe_qa.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(summary, ensure_ascii=False, indent=2))
+          PY
+      - name: Hash generated outputs
+        run: |
+          find output -type f -print0 | sort -z | xargs -0 sha256sum > output/SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buyback-full-universe-pit-${{ github.run_id }}
+          path: output/
+          retention-days: 90
