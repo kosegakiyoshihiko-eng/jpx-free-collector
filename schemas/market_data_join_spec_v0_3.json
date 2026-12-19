@@ -1,0 +1,46 @@
+{
+  "dataset_id": "IRCS-BUYBACK-MARKET-DATA-JOIN-01",
+  "version": "0.3",
+  "issuer_identity": {
+    "source_code": "Preserve original 5-character J-Quants/TDnet-aligned local code.",
+    "display_code_candidate": "Only derive first 4 characters when source code matches [0-9A-Z]{4}0; official rules define 4-character unique-name code plus 1-character reserve code; ordinary shares use unique-name code only.",
+    "do_not": "Never strip arbitrary fifth character; never use company name as a primary key; never infer legal name effective date from first/last disclosure observation.",
+    "fields": [
+      "source_code_5",
+      "display_code_candidate_4",
+      "issuer_key_candidate",
+      "observed_company_name",
+      "first_observed_at",
+      "last_observed_at",
+      "legal_name_effective_date",
+      "mapping_source",
+      "evidence_uri",
+      "valid_from",
+      "valid_to",
+      "mapping_status"
+    ],
+    "status": "format_based_candidate_only_official_historical_master_not_verified"
+  },
+  "aliases": {
+    "status": "observed_name_variants_not_legal_name_history",
+    "market_prefixes": [
+      "Ｇ－",
+      "Ｊ－",
+      "Ｐ－",
+      "Ｍ－"
+    ],
+    "treatment": "retain as name observations; do not strip or merge without official evidence"
+  },
+  "market_master": {
+    "jquants_historical_snapshots": "available within plan data coverage by date",
+    "limitations": [
+      "No listing/delisting date fields",
+      "No delisted list",
+      "No explicit code/name/market-change history",
+      "No predecessor-successor relationships"
+    ],
+    "jpX_current_csv": "monthly, delisted issuers only within prior year",
+    "codebook": "annual codebook covers approx 7000 issuers including delisted/ceased; acquisition/licence needs checking"
+  },
+  "join_gate": "Do not declare canonical issuer mapping complete until date-specific master snapshots and issuer disclosures confirm mapping. Preserve raw codes and raw names."
+}
