@@ -1,10 +1,10 @@
-name: EDINET buyback CSV parser tests
+name: EDINET buyback full pipeline tests
 on:
   pull_request:
-    paths: ["scripts/parse_edinet_buyback_csv.py","tests/test_parse_edinet_buyback_csv.py",".github/workflows/test-edinet-buyback-csv.yml"]
+    paths: ["scripts/collect_edinet_buyback_filings.py","scripts/parse_edinet_buyback_csv.py","tests/test_parse_edinet_buyback_csv.py","tests/test_collect_edinet_csv_artifacts.py",".github/workflows/test-edinet-buyback-csv.yml"]
   push:
     branches: ["research/**"]
-    paths: ["scripts/parse_edinet_buyback_csv.py","tests/test_parse_edinet_buyback_csv.py",".github/workflows/test-edinet-buyback-csv.yml"]
+    paths: ["scripts/collect_edinet_buyback_filings.py","scripts/parse_edinet_buyback_csv.py","tests/test_parse_edinet_buyback_csv.py","tests/test_collect_edinet_csv_artifacts.py",".github/workflows/test-edinet-buyback-csv.yml"]
 permissions:
   contents: read
 jobs:
@@ -14,5 +14,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: python -m py_compile scripts/parse_edinet_buyback_csv.py tests/test_parse_edinet_buyback_csv.py
+      - run: python -m py_compile scripts/collect_edinet_buyback_filings.py scripts/parse_edinet_buyback_csv.py tests/test_parse_edinet_buyback_csv.py tests/test_collect_edinet_csv_artifacts.py
       - run: python tests/test_parse_edinet_buyback_csv.py
+      - run: python tests/test_collect_edinet_csv_artifacts.py
