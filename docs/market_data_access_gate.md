@@ -66,6 +66,21 @@ Until JPXI gives written clarification:
 
 A local-PC-only API/CLI acquisition and computation workflow is a candidate architecture, not a confirmed legal interpretation. The user should manually submit any JPXI inquiry; no inquiry was sent automatically.
 
+### 4.2 Existing Stooq-derived local catalog
+
+The historical local daily-price catalog is reported to have been built from Stooq data. The official Stooq terms page currently serves a JavaScript verification page in this research environment, so its full terms text could not be independently read. Recent secondary summaries of Stooq's own download notice/terms report personal-use-only restrictions, prohibition of commercial use, and redistribution only with Stooq's consent:
+- https://stockmarketstack.com/tools/stooq
+- https://fxmacrodata.com/articles/fxmacrodata-vs-stooq
+- Official terms endpoint: https://stooq.com/terms.html (JavaScript verification prevented text extraction)
+
+Operationally, treat the existing Stooq-derived data as **local personal-use only** until the official terms are independently confirmed:
+- Do not upload the SQLite DB, raw OHLCV, or row-level derived price data to GitHub, Drive, or ChatGPT.
+- Do not publish or redistribute the 2,395-code coverage CSV/JSON from the local audit without written permission.
+- The new audit script is local-only and does not send data anywhere. Its output should remain on the user's PC pending rights confirmation.
+- No new Stooq bulk downloads or automated requests are initiated by this project.
+
+This does not block local personal analysis if permitted by the applicable terms; it blocks treating the Stooq dataset as an externally shareable research data source.
+
 ## 5. Buyback-specific local daily-catalog coverage audit
 
 A separate read-only script, `scripts/audit_buyback_daily_catalog.py`, is now available for local execution against the existing SQLite daily catalog. It accepts the `issuer_cohort.csv` from the clean full-universe artifact and:
