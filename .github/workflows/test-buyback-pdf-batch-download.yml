@@ -5,6 +5,11 @@ on:
     paths:
       - "scripts/download_buyback_candidate_pdfs.py"
       - "tests/test_buyback_pdf_batch_download.py"
+      - "scripts/process_buyback_pdf_batch.py"
+      - "scripts/classify_buyback_disclosures.py"
+      - "scripts/extract_buyback_events.py"
+      - "scripts/parse_buyback_fields.py"
+      - "tests/test_buyback_pdf_batch_processing.py"
       - ".github/workflows/test-buyback-pdf-batch-download.yml"
   push:
     branches:
@@ -26,7 +31,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install PDF text extraction dependency
+        run: python -m pip install --disable-pip-version-check pymupdf
       - name: Compile
-        run: python -m py_compile scripts/download_buyback_candidate_pdfs.py tests/test_buyback_pdf_batch_download.py
+        run: |
+          python -m py_compile scripts/download_buyback_candidate_pdfs.py tests/test_buyback_pdf_batch_download.py
+          python -m py_compile scripts/process_buyback_pdf_batch.py tests/test_buyback_pdf_batch_processing.py
       - name: Deterministic downloader tests
         run: python tests/test_buyback_pdf_batch_download.py
+      - name: PDF extraction, OCR fallback and event admission tests
+        run: python tests/test_buyback_pdf_batch_processing.py
