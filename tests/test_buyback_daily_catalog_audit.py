@@ -23,6 +23,18 @@ with tempfile.TemporaryDirectory() as td:
             code TEXT, date TEXT, open REAL, high REAL, low REAL, close REAL, volume INTEGER
         )
     """)
+    conn.execute("""
+        CREATE TABLE bars_by_instrument(
+            instrument_id INTEGER, trade_date TEXT, open REAL, high REAL, low REAL, close REAL, volume INTEGER
+        )
+    """)
+    conn.execute("""
+        CREATE TABLE instrument_master(
+            instrument_id INTEGER, code TEXT, effective_from TEXT, effective_to TEXT
+        )
+    """)
+    conn.execute("INSERT INTO bars_by_instrument VALUES(1,'2022-01-04',1,2,0.5,1.5,100)")
+    conn.execute("INSERT INTO instrument_master VALUES(1,'89000','2020-01-01','')")
     conn.executemany(
         "INSERT INTO daily_bars VALUES(?,?,?,?,?,?,?)",
         [
@@ -62,6 +74,16 @@ with tempfile.TemporaryDirectory() as td:
     assert rows["12340"]["last_date"] == "2022-01-05"
     assert rows["56780"]["status"] == "MULTIPLE_TABLES_OR_STORED_ALIASES_REVIEW"
     assert rows["89000"]["status"] == "NO_DIRECT_PRICE_DATA_OR_INTERNAL_ID_JOIN_REQUIRED"
+
+    schema = json.loads((out / "buyback_daily_catalog_schema.json").read_text(encoding="utf-8"))
+    join_candidates = schema["potential_internal_id_master_join_pairs"]
+    assert any(
+        x["daily_table"] == "bars_by_instrument"
+        and x["master_table"] == "instrument_master"
+        and x["daily_identifier_column"] == "instrument_id"
+        for x in join_candidates
+    )
+    assert all(x["decision"] == "SCHEMA_CANDIDATE_ONLY_REQUIRES_EFFECTIVE_DATE_AND_UNIQUENESS_AUDIT" for x in join_candidates)
 
     # Metadata output must not disclose price values.
     for output in out.iterdir():
