@@ -1,0 +1,32 @@
+name: Existing daily catalog audit utility tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/audit_existing_daily_catalog.py"
+      - "tests/test_existing_daily_catalog_audit.py"
+      - ".github/workflows/test-existing-daily-catalog-audit.yml"
+  push:
+    branches:
+      - "audit/**"
+    paths:
+      - "scripts/audit_existing_daily_catalog.py"
+      - "tests/test_existing_daily_catalog_audit.py"
+      - ".github/workflows/test-existing-daily-catalog-audit.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sqlite-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile
+        run: python -m py_compile scripts/audit_existing_daily_catalog.py tests/test_existing_daily_catalog_audit.py
+      - name: Regression tests
+        run: python tests/test_existing_daily_catalog_audit.py
