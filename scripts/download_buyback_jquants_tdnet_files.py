@@ -216,6 +216,7 @@ def process_batch(candidate_csv: Path, output_dir: Path, start_index: int, end_i
             "title": row["title"],
             "disc_status": row["disc_status"],
             "rev_no": row["rev_no"],
+            "is_buyback_title": row["is_buyback_title"],
             "match_rule": row["match_rule"],
             "status": "",
             "attempts": 0,
