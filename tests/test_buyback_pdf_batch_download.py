@@ -101,7 +101,7 @@ with tempfile.TemporaryDirectory() as td:
     assert resumed["status_counts"] == {
         "cached": 2, "invalid_url": 1, "failed": 1
     }
-    assert len(calls) == first_call_count + 2  # one invalid URL, one failed PDF URL
+    assert len(calls) == first_call_count + 1  # only the failed PDF URL is attempted
 
     # Duplicate raw IDs and distinct IDs that collapse to one sanitized
     # filename must fail before creating the output directory.
